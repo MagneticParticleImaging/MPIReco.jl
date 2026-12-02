@@ -1,20 +1,20 @@
-loadasreal = true
-numAverages = 16
-_module = "MPIReco"
 _type = "RecoPlan{CommonPreProcessingParameters}"
+loadasreal = true
+numAverages = 63
+_module = "MPIReco"
 
 [frames]
-_unionmodule = "Core"
-_module = "Core"
 _type = "Union"
+_module = "Core"
+_unionmodule = "Core"
 _uniontype = "UnitRange{Int64}"
 
     [frames._value]
-    stop = 42
-    start = 1
-    _module = "Base"
     _type = "UnitRange"
+    stop = 42
+    _module = "Base"
+    start = 1
 
 [bgParams]
-_module = "MPIReco"
 _type = "RecoPlan{NoBackgroundCorrectionParameters}"
+_module = "MPIReco"
