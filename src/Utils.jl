@@ -253,14 +253,14 @@ scanner where the fields allow it.
 function recoImage(c::AbstractArray{T,5}, grid::RegularGridPositions, dt, meta; space) where {T}
   dims = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
           time=NumericAxis(range(0.0, step=Float64(ustrip(u"s", dt)), length=size(c, 5)); unit="s"))
-  return TomoImage(c, GridGeometry(grid; space); dims, meta)
+  return Tomogram(c, GridGeometry(grid; space); dims, meta)
 end
 
 """
     recoImage(c, pixspacing, offset, dt, meta)
 
 The image of a reconstruction: the data `c` with the dimensions (contrast, x, y, z, time) as a
-`TomoImage` on a grid in `MPIScanner` coordinates (mm) with the spacing `pixspacing` and the first
+`Tomogram` on a grid in `MPIScanner` coordinates (mm) with the spacing `pixspacing` and the first
 voxel center `offset` (lengths with a unit), frames `dt` apart (a time with a unit), and the
 metadata `meta`. Reconstructions that combine patches by their focus field positions use it.
 """
@@ -270,5 +270,5 @@ function recoImage(c::AbstractArray{T,5}, pixspacing, offset, dt, meta) where {T
                    space=MPIScanner())
   dims = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
           time=NumericAxis(range(0.0, step=Float64(ustrip(u"s", dt)), length=size(c, 5)); unit="s"))
-  return TomoImage(c, g; dims, meta)
+  return Tomogram(c, g; dims, meta)
 end

@@ -29,7 +29,7 @@ using MPIReco
     params[:solver] = solver
     params[:rho] = 0.3f0
     c = reconstruct("SinglePatch", b; params...)
-    @test keys(TomoImages.dims(c)) == names
+    @test keys(Tomograms.dims(c)) == names
     @test scanneraxes(c, bSF, b) == values
     exportImage(joinpath(imgdir, "Solver_$solver.png"), Array(c[1,:,:,1,1]))
     @test compareImg("Solver_$solver.png")

@@ -7,7 +7,7 @@ using ImageMagick
 using ImageQualityIndexes
 using LazyArtifacts
 using Unitful
-using TomoImages
+using Tomograms
 using Dagger
 
 
@@ -15,17 +15,17 @@ using Dagger
 # frame times in s
 function recoaxes(img)
   g = geometry(img)
-  return (TomoImages.dims(img).contrast, (axiscoords(g, d) .* u"mm" for d in 1:3)...,
-          TomoImages.dims(img).time .* u"s")
+  return (Tomograms.dims(img).contrast, (axiscoords(g, d) .* u"mm" for d in 1:3)...,
+          Tomograms.dims(img).time .* u"s")
 end
 
 # The axes of a reconstruction with one patch placed in the scanner of the measurement `meas`: its
 # geometry lies in the calibration space of `sf`, the transform to the scanner places it
 function scanneraxes(img, sf, meas)
-  t = transform_between(TomoImages.space(img), MPIScanner(), sf, meas)
+  t = transform_between(Tomograms.space(img), MPIScanner(), sf, meas)
   g = transform_geometry(geometry(img), t)
-  return (TomoImages.dims(img).contrast, (axiscoords(g, d) .* u"mm" for d in 1:3)...,
-          TomoImages.dims(img).time .* u"s")
+  return (Tomograms.dims(img).contrast, (axiscoords(g, d) .* u"mm" for d in 1:3)...,
+          Tomograms.dims(img).time .* u"s")
 end
 
 # Distributed reconstructions (DMPIFile) run through MPIReco's Dagger extension, which needs

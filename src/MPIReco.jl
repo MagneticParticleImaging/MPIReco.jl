@@ -4,8 +4,8 @@ module MPIReco
   using RegularizedLeastSquares.LinearOperators
   @reexport using ImageUtils
   @reexport using MPIFiles
-  import TomoImages
-  using TomoImages: TomoImage, GridGeometry, GridAxis, NumericAxis, geometry, meta
+  import Tomograms
+  using Tomograms: Tomogram, GridGeometry, GridAxis, NumericAxis, geometry, meta
   const shape = MPIFiles.shape
   @reexport using AbstractImageReconstruction
   using AbstractImageReconstruction.AbstractTrees
