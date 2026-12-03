@@ -232,18 +232,43 @@ softThreshold(x,sigma) = (abs(x) > sigma)*sign(x)*(abs(x)-sigma)
 function gradientRatio(sf::MPIFile, data::MPIFile)
   if ismissing(acqGradient(sf)) || isnothing(acqGradient(sf)) || ismissing(acqGradient(data)) || isnothing(acqGradient(data))
     return 1.0
+  elseif iszero(acqGradient(sf)[1]) || iszero(acqGradient(data)[1])
+    throw(ArgumentError("a file stores a zero selection field gradient; placing patches by their focus field " *
+                        "positions needs the gradients"))
   else 
     return acqGradient(sf)[1] / acqGradient(data)[1]
   end
 end
 
-function calcSpacingAndOffset(sf::MPIFile, data::MPIFile, grid)
-  pixspacing = (spacing(grid) * gradientRatio(sf, data)) * 1000u"mm"
-  fov = round.(calibFov(sf), digits=9) # everything below nm is a numerical error
-  if !isnothing(acqGradient(data))
-    offset = (ffPos(data) .- 0.5fov) * gradientRatio(sf, data) * 1000u"mm" .+ 0.5pixspacing
-  else
-    offset = (-0.5fov) * 1000u"mm" .+ 0.5pixspacing
-  end
-  return pixspacing, offset
+"""
+    recoImage(c, grid::RegularGridPositions, dt, meta; space)
+
+The image of a reconstruction with one patch: the data `c` with the dimensions (contrast, x, y, z,
+time) on the reconstruction grid `grid` of the system matrix, in the space of its calibration
+(`MPICalibration(uuid(sf))`), frames `dt` apart, with the metadata `meta`. A voxel stands for a
+column of the system matrix, so the grid is the calibration grid (or the grid the system matrix was
+interpolated to) as it is. `transform_between(space, MPIScanner(), sf, meas)` places it in the
+scanner where the fields allow it.
+"""
+function recoImage(c::AbstractArray{T,5}, grid::RegularGridPositions, dt, meta; space) where {T}
+  dims = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
+          time=NumericAxis(range(0.0, step=Float64(ustrip(u"s", dt)), length=size(c, 5)); unit="s"))
+  return TomoImage(c, GridGeometry(grid; space); dims, meta)
+end
+
+"""
+    recoImage(c, pixspacing, offset, dt, meta)
+
+The image of a reconstruction: the data `c` with the dimensions (contrast, x, y, z, time) as a
+`TomoImage` on a grid in `MPIScanner` coordinates (mm) with the spacing `pixspacing` and the first
+voxel center `offset` (lengths with a unit), frames `dt` apart (a time with a unit), and the
+metadata `meta`. Reconstructions that combine patches by their focus field positions use it.
+"""
+function recoImage(c::AbstractArray{T,5}, pixspacing, offset, dt, meta) where {T}
+  # an axis with one voxel and no extent (a 2D grid) keeps the spacing 0
+  g = GridGeometry(size(c)[2:4]; spacing=Tuple(ustrip.(u"mm", pixspacing)), origin=Tuple(ustrip.(u"mm", offset)),
+                   space=MPIScanner())
+  dims = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
+          time=NumericAxis(range(0.0, step=Float64(ustrip(u"s", dt)), length=size(c, 5)); unit="s"))
+  return TomoImage(c, g; dims, meta)
 end

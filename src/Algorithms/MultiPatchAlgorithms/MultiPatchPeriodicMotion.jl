@@ -35,8 +35,7 @@ function (params::MultiPatchParameters{PT, R, T})(algo::MultiPatchReconstruction
   pixspacing = (voxelSize(algo.sf) ./ sfGradient(data,3) .* sfGradient(algo.sf,3)) * 1000u"mm"
   offset = (fieldOfViewCenter(algo.ffOp.grid) .- 0.5.*fieldOfView(algo.ffOp.grid) .+ 0.5.*spacing(algo.ffOp.grid)) * 1000u"mm"
   dt = acqNumAverages(data) * dfCycle(data) * 1 * 1u"s" # Motion has no averages
-  im = makeAxisArray(result, pixspacing, offset, dt)
-  result = ImageMeta(im, generateHeaderDict(algo.sf, data))
+  result = recoImage(result, pixspacing, offset, dt, MDFRecoMetadata(data))
 end
 
 function (params::Union{OP, ProcessResultCache{OP}})(algo::MultiPatchReconstructionAlgorithm, 

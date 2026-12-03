@@ -18,7 +18,7 @@
     plan = MPIRecoPlan("SinglePatch"; params...)
     algo = build(plan)
     @test algo isa SinglePatchReconstructionAlgorithm
-    @test isapprox(arraydata(reconstruct(algo, b)), arraydata(reconstruct("SinglePatch", b; params...)))
+    @test isapprox(parent(reconstruct(algo, b)), parent(reconstruct("SinglePatch", b; params...)))
 
     setAll!(plan, :weightingParams, WhiteningWeightingParameters(bSF, false))
     algo = build(plan)

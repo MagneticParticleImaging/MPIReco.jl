@@ -23,10 +23,8 @@ function (params::SinglePatchParameters)(algo::T, data::AbstractArray, args...) 
 end
 
 function finalizeResult(algo::AbstractSinglePatchReconstructionAlgorithm, result, data::MPIFile)
-  pixspacing, offset = calcSpacingAndOffset(algo.sf, data, algo.grid)
   dt = acqNumAverages(data)*dfCycle(data)*numAverages(algo.params.pre)*1u"s"
-  im = makeAxisArray(result, pixspacing, offset, dt)
-  return ImageMeta(im, generateHeaderDict(algo.sf, data))
+  return recoImage(result, algo.grid, dt, MDFRecoMetadata(data); space=MPICalibration(uuid(algo.sf)))
 end
 
 ### Raw Data

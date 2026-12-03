@@ -3,7 +3,7 @@ using MPIReco
 @testset "Different Solver Reconstructions" begin
   bSF = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
   b = MPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"))
-  names = (:color, :x, :y, :z, :time)
+  names = (:contrast, :x, :y, :z, :time)
   values = (1:1,
 	    -27.375u"mm":1.25u"mm":11.375u"mm",
 	    -11.375u"mm":1.25u"mm":27.375u"mm",
@@ -29,8 +29,8 @@ using MPIReco
     params[:solver] = solver
     params[:rho] = 0.3f0
     c = reconstruct("SinglePatch", b; params...)
-    @test axisnames(c) == names
-    @test axisvalues(c) == values
+    @test keys(TomoImages.dims(c)) == names
+    @test scanneraxes(c, bSF, b) == values
     exportImage(joinpath(imgdir, "Solver_$solver.png"), Array(c[1,:,:,1,1]))
     @test compareImg("Solver_$solver.png")
   end

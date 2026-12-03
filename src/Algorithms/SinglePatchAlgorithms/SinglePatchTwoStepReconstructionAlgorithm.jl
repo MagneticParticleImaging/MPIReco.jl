@@ -82,7 +82,7 @@ function (params::AbstractSinglePatchAlgorithmParameters)(algo::SinglePatchTwoSt
 
   # Thresholding
   thresh = maximum(abs.(cPre))*algo.params.reco.Γ
-  cThresh = map(x-> abs(x) < thresh ? 0.0 : x, cPre.data)
+  cThresh = map(x-> abs(x) < thresh ? 0.0 : x, parent(cPre))
   
   # Projection into raw data space
   uProj = zeros(ComplexF32, size(algo.algoLow.S, 1), 1, size(cThresh)[end])
@@ -98,6 +98,5 @@ function (params::AbstractSinglePatchAlgorithmParameters)(algo::SinglePatchTwoSt
   cPost = reconstruct(algo.algoLow, data)
 
   # Addition
-  result = AxisArray(cPost.data + cThresh, cPost.data.axes)
-  result = ImageMeta(result, properties(cPost))
+  result = TomoImage(parent(cPost) + cThresh, geometry(cPost); dims=TomoImages.dims(cPost), meta=meta(cPost))
 end

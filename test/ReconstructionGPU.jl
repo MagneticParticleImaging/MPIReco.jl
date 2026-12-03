@@ -2,7 +2,7 @@ for arrayType in arrayTypes
   @testset "Single Patch Reconstruction: $arrayType" begin
     bSF = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
     b = MPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"))
-    names = (:color, :x, :y, :z, :time)
+    names = (:contrast, :x, :y, :z, :time)
     values = (1:1,
         -27.375u"mm":1.25u"mm":11.375u"mm",
         -11.375u"mm":1.25u"mm":27.375u"mm",
@@ -23,16 +23,18 @@ for arrayType in arrayTypes
   
     c1 = reconstruct("SinglePatch", b; params...)
     c2 = reconstruct("SinglePatch", b; params..., arrayType = arrayType)
-    @test isapprox(arraydata(c1), arraydata(c2))
+    @test isapprox(parent(c1), parent(c2))
 
-    db = DMPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"), worker = 1)
-    c2d = reconstruct("SinglePatch", db; params..., arrayType = arrayType)
-    @test isapprox(arraydata(c2), arraydata(c2d))
+    if testDistributed
+      db = DMPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"), worker = 1)
+      c2d = reconstruct("SinglePatch", db; params..., arrayType = arrayType)
+      @test isapprox(parent(c2), parent(c2d))
+    end
 
     params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
     c3 = reconstruct("SinglePatch", b; params...)
     c4 = reconstruct("SinglePatch", b; params..., arrayType = arrayType)
-    @test isapprox(arraydata(c3), arraydata(c4))
+    @test isapprox(parent(c3), parent(c4))
   end
 
   @testset "Sparse Single Patch Reconstruction: $arrayType" begin
@@ -57,12 +59,12 @@ for arrayType in arrayTypes
   
     c1 = reconstruct("SinglePatchSparse", b; params...)
     c2 = reconstruct("SinglePatchSparse", b; params..., arrayType = arrayType)
-    @test isapprox(arraydata(c1), arraydata(c2))
+    @test isapprox(parent(c1), parent(c2))
 
     params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
     c3 = reconstruct("SinglePatchSparse", b; params...)
     c4 = reconstruct("SinglePatchSparse", b; params..., arrayType = arrayType)
-    @test isapprox(arraydata(c3), arraydata(c4))
+    @test isapprox(parent(c3), parent(c4))
   end
 
   arrayType == JLArray || @testset "Multi Patch Reconstruction: $arrayType" begin
@@ -105,11 +107,11 @@ for arrayType in arrayTypes
 
     c1 = reconstruct("MultiPatch", b; params...)
     c2 = reconstruct("MultiPatch", b; params..., arrayType = arrayType)
-    @test isapprox(arraydata(c1), arraydata(c2), rtol = 0.02)
+    @test isapprox(parent(c1), parent(c2), rtol = 0.02)
 
     c3 = reconstruct("MultiPatch", b; params..., weightingParams = RowNormWeightingParameters())
     c4 = reconstruct("MultiPatch", b; params..., weightingParams = RowNormWeightingParameters(), arrayType = arrayType)
-    @test isapprox(arraydata(c3), arraydata(c4), rtol = 0.02)
+    @test isapprox(parent(c3), parent(c4), rtol = 0.02)
 
     # Test Kaczmarz since it uses specific functions and not just mul!
     bSF = MultiMPIFile([joinpath(datadir, "calibrations", "12.mdf")])
@@ -128,7 +130,7 @@ for arrayType in arrayTypes
     params[:solver] = Kaczmarz
     c5 = reconstruct("MultiPatch", b; params...)
     c6 = reconstruct("MultiPatch", b; params..., arrayType = arrayType)
-    @test isapprox(arraydata(c5), arraydata(c6))
+    @test isapprox(parent(c5), parent(c6))
   end
 
 end

@@ -27,7 +27,7 @@
   @test all(map(solutions -> iszero(solutions[1]), cb.solutions))
   @test all(map(solutions -> isapprox(solutions[end], vec(c[1, :, :, :, 1])), cb.solutions))
 
-  ref = reshape(c[1, :, :, :, :].data.data, :, 3)
+  ref = reshape(parent(c[1, :, :, :, :]), :, 3)
   cb = CompareSolutionPerFrameCallback(ref)
   c2 = reconstruct(cb, "SinglePatch", b; params...)
   @test length(cb.results) == length(params[:frames])

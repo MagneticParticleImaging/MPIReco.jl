@@ -54,9 +54,7 @@ function (params::MultiPatchParameters)(algo::MultiPatchReconstructionAlgorithm,
   pixspacing = (voxelSize(algo.sf) .* gradientRatio(algo.sf, data)) * 1000u"mm"
   offset = (fieldOfViewCenter(algo.ffOp.grid) .- 0.5.*fieldOfView(algo.ffOp.grid) .+ 0.5.*spacing(algo.ffOp.grid)) * 1000u"mm"
   dt = acqNumAverages(data) * dfCycle(data) * numAverages(algo.params.pre) * 1u"s"
-  im = makeAxisArray(result, pixspacing, offset, dt)
-  result = ImageMeta(im, generateHeaderDict(algo.sf, data))
-  return result
+  return recoImage(result, pixspacing, offset, dt, MDFRecoMetadata(data))
 end
 
 function (params::Union{OP, ProcessResultCache{OP}})(algo::MultiPatchReconstructionAlgorithm, f::MPIFile, frequencies::Vector{CartesianIndex{2}}, weightingParams) where OP <: AbstractMultiPatchOperatorParameter

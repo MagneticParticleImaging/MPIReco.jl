@@ -305,7 +305,8 @@ function writePartToImage!(image, c, currentIndex::Int, partframes, numAverages)
   c = reshape(c,spatialsize,colorsize,inc)
   c = permutedims(c,[2,1,3])
   # write c to image
-  image[Axis{:time}(currentIndex:currentIndex+inc-1)] = c[:]
+  data = parent(image)
+  data[:, :, :, :, currentIndex:currentIndex+inc-1] = reshape(c, size(data)[1:4]..., inc)
   currentIndex += inc
   return currentIndex
 end
@@ -323,19 +324,12 @@ function initImage(bSFs::Union{T,Vector{T}}, bMeas::S, L::Int, numAverages::Int,
   end
   # calculate axis
   shp = shape(grid)
-  pixspacing, offset = calcSpacingAndOffset(bSF, bMeas, grid)
   dtframes = acqNumAverages(bMeas)*dfCycle(bMeas)*numAverages*1u"s"
   # initialize raw array
   array = Array{Float32}(undef, numcolors,shp...,L)
   # create image
-  im = makeAxisArray(array, pixspacing, offset, dtframes)
-  # provide meta data
-  if loadOnlineParams
-      imMeta = ImageMeta(im,generateHeaderDictOnline(bSF,bMeas))
-  else
-      imMeta = ImageMeta(im,generateHeaderDict(bSF,bMeas))
-  end
-  return imMeta
+  meta = loadOnlineParams ? MDFRecoMetadata(bMeas; params=onlineParams) : MDFRecoMetadata(bMeas)
+  return recoImage(array, grid, dtframes, meta; space=MPICalibration(uuid(bSF)))
 end
 
 """

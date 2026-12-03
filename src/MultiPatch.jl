@@ -70,9 +70,7 @@ function reconstructionMultiPatch(bSF, bMeas::MPIFile, freq;
   dtframes = acqNumAverages(bMeas)*dfCycle(bMeas)*numAverages*1u"s"
   # create image
   c = reshape(c,1,size(c)...)
-  im = makeAxisArray(c, pixspacing, offset, dtframes)
-  imMeta = ImageMeta(im,generateHeaderDict(bSF,bMeas))
-  return imMeta
+  return recoImage(c, pixspacing, offset, dtframes, MDFRecoMetadata(bMeas))
 end
 
 export AbstractMultiPatchOperatorParameter

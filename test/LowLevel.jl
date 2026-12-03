@@ -23,7 +23,7 @@
     cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
 
     # Weighted
     params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
@@ -36,7 +36,7 @@
     cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
   end
 
     @testset "Single-Patch Sparse" begin
@@ -66,7 +66,7 @@
     cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
 
     # Weighted
     params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
@@ -80,7 +80,7 @@
     cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
   end
 
   @testset "Multi-Patch" begin
@@ -108,7 +108,7 @@
     cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
 
     # Weighted
     params[:weightingParams] = RowNormWeightingParameters()
@@ -121,7 +121,7 @@
     cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
   end
 
 end
