@@ -125,7 +125,7 @@ function RegularizedLeastSquares.init!(solver::Kaczmarz, state::HandsFreeKaczmar
   state.iteration = 1
 end
 
-function iterate(solver::Kaczmarz{matT, Nothing}, state::HandsFreeKaczmarzState{T, Tc, vecTc, vecT} = solver.state) where {matT, T, Tc, vecTc, vecT}
+function Base.iterate(solver::Kaczmarz{matT, Nothing}, state::HandsFreeKaczmarzState{T, Tc, vecTc, vecT} = solver.state) where {matT, T, Tc, vecTc, vecT}
   iteration = state.iteration
 
   usedIndices = filterFrequencies(solver, state)

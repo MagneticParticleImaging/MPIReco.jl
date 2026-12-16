@@ -3,6 +3,7 @@ module MPIReco
   @reexport using RegularizedLeastSquares
   @reexport using Tomograph
   using RegularizedLeastSquares.LinearOperators
+  using RegularizedLeastSquares: dot_with_matrix_row, kaczmarz_update!
   @reexport using ImageUtils
   @reexport using MPIFiles
   import Tomograms
@@ -33,18 +34,25 @@ module MPIReco
   using RelocatableFolders
 
 
+  include("MPIOperators/MPIOperators.jl")
+  @reexport using .MPIOperators
+  using .MPIOperators: TemporalRegularizationOperator, adaptSF, dfFov, ffPos, fov, getSizes, gridSize, gridSizeCommon, measPath,
+                       numReceivers, prepareNormalSF, prepareSF, sfGradient, voxelSize
+  import .MPIOperators: calculateTraceOfNormalMatrix, rowEnergy
+  import MPIFiles: calibSize, calibFov, filterFrequencies
+
   include("AlgorithmInterface.jl")
   include("Background.jl")
   include("PreProcessing/PreProcessing.jl")
   include("LeastSquares.jl")
   include("Utils.jl")
-  include("MultiContrast.jl")
   include("RecoParameters.jl")
-  include("SystemMatrix/SystemMatrix.jl")
+  include("SystemMatrixParameters.jl")
   include("Weighting.jl")
   include("TemporalRegularization/TemporalRegularization.jl")
   include("Reconstruction.jl")
   include("MultiPatch.jl")
+  include("MultiPatchParameters.jl")
   include("MotionCompensation/MotionCompensation.jl")
   include("Algorithms/Algorithms.jl")
   include("Serialisation.jl")

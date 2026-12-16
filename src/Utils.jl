@@ -1,15 +1,9 @@
 export consistenceCheck, generateHeaderDictOnline
 import Base: ndims
-import MPIFiles: calibSize, calibFov, filterFrequencies
-if VERSION >= v"1.0.0"
-  export squeeze
-else
-  import Base: squeeze
-end
-squeeze(A) = dropdims(A, dims=tuple(findall(([size(A)...].==1))...))
 
 gridresult(result::Array, grid, ::MPIFile) = gridresult(result, grid, 1)
 gridresult(result::Array, grid, sf::AbstractVector{MPIFile}) = gridresult(result, grid, length(sf))
+gridresult(result::Array, grid, sf::MultiContrastFile) = gridresult(result, grid, length(sf))
 gridresult(result::Array, grid::RegularGridPositions, numcolors::Int64) = gridresult(result, shape(grid), numcolors)
 function gridresult(result::Array, shp::AbstractVector{Int64}, numcolors::Int64)
   cArray = Array{Float32}(undef, numcolors, shp..., size(result)[end])
@@ -116,63 +110,18 @@ expno(b) = experimentNumber(b)
 numAverages(b) = acqNumAverages(b)
 frequencies(b) = rxFrequencies(b)
 operator(b) = scannerOperator(b)
-numReceivers(b) = rxNumChannels(b)
 bandwidth(b) = rxBandwidth(b)
 tracer(b) = tracerName(b)
 description(b) = experimentDescription(b)
 getSNRAllFrequencies(b) = calibSNR(b)[:,:,1]
-measPath(b::BrukerFile) = b.path
-measPath(b::MDFFile) = b.filename
-gridSize(b::MPIFile) = squeeze(calibSize(b))
-gridSizeCommon(bs::MPIFile) = gridSize(bs)
-fov(b::MPIFile) = calibFov(b)
-sfGradient(b::MPIFile) = diag(acqGradient(b)[:,:,1,1])
-sfGradient(b::MPIFile,dim) = sfGradient(b)[dim]
 numFreq(b::MPIFile) = rxNumFrequencies(b)
-ffPos(b::MPIFile; kargs...) = squeeze(acqOffsetFieldShift(b))
-function ffPos(b::Vector{T}; alpha=[0,0,0]) where {T<:BrukerFile} # this seems to be wrong
-  fovCenter = zeros(3,length(b))
-  for l=1:length(b)
-    fovCenter[:,l] = ffPos(b[l], alpha=alpha)
-  end
-  return fovCenter
-end
 numScans(b) = acqNumFrames(b)
 dfcycle(b::MPIFile) = dfCycle(b)
 ndims(b::MPIFile) = sum( (dfStrength(b) .> 0.00001) )
 numPatches(b) = acqNumPeriodsPerFrame(b)
-voxelSize(b::MPIFile) = fov(b) ./ gridSize(b)
 voxelVolume(b::MPIFile) = prod( voxelSize(b) ) * 1000 #in Liter
-dfFov(b) = squeeze(acqFov(b))
 numTimePoints(b::MPIFile) = rxNumSamplingPoints(b)
-MPIFiles.rxNumSamplingPoints(f::Vector{<:MPIFile}) = rxNumSamplingPoints(f[1])
-MPIFiles.acqNumPeriodsPerFrame(f::Vector{<:MPIFile}) = acqNumPeriodsPerFrame(f[1])
 
-
-# Multi-Patch setting
-function filterFrequencies(bSFs::MultiMPIFile; kargs...)
-  return union([filterFrequencies(bSF; kargs...) for bSF in bSFs]...)
-end
-
-function rowEnergy(A::AbstractMatrix{Complex{T}}) where T
-  M = size(A,1)
-  energy = zeros(T, M)
-  for m=1:M
-    energy[m] = sqrt(rownorm²(A,m))
-  end
-
-  return energy
-end
-
-function rowEnergy(A::AbstractMatrix{T}) where {T<:Real}
-  M = size(A,1)
-  energy = zeros(T, M)
-  for m=1:M
-    energy[m] = sqrt(rownorm²(A,m))
-  end
-
-  return energy
-end
 
 function normalizeRows!(A::AbstractMatrix, u)
   energy = rowEnergy(A)
@@ -217,18 +166,6 @@ function calculateSNR(x)
   return SNR
 end
 
-
-function calculateTraceOfNormalMatrix(A::AbstractMatrix, weights::Vector)
-  energy = rowEnergy(A)
-
-  trace = norm(weights[1:size(A)[1]] .* energy)^2
-  return trace
-end
-
-function calculateTraceOfNormalMatrix(A::AbstractMatrix, weights::Nothing)
-  energy = rowEnergy(A)
-  return  norm(energy)^2
-end
 
 function constraint!(x, enforcePositive, enforceReal)
   enforceReal ? enfReal!(x) : nothing
