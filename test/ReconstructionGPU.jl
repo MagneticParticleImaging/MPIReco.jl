@@ -31,7 +31,7 @@ for arrayType in arrayTypes
       @test isapprox(parent(c2), parent(c2d))
     end
 
-    params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
+    params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
     c3 = reconstruct("SinglePatch", b; params...)
     c4 = reconstruct("SinglePatch", b; params..., arrayType = arrayType)
     @test isapprox(parent(c3), parent(c4))
@@ -61,7 +61,7 @@ for arrayType in arrayTypes
     c2 = reconstruct("SinglePatchSparse", b; params..., arrayType = arrayType)
     @test isapprox(parent(c1), parent(c2))
 
-    params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
+    params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
     c3 = reconstruct("SinglePatchSparse", b; params...)
     c4 = reconstruct("SinglePatchSparse", b; params..., arrayType = arrayType)
     @test isapprox(parent(c3), parent(c4))
@@ -109,8 +109,8 @@ for arrayType in arrayTypes
     c2 = reconstruct("MultiPatch", b; params..., arrayType = arrayType)
     @test isapprox(parent(c1), parent(c2), rtol = 0.02)
 
-    c3 = reconstruct("MultiPatch", b; params..., weightingParams = RowNormWeightingParameters())
-    c4 = reconstruct("MultiPatch", b; params..., weightingParams = RowNormWeightingParameters(), arrayType = arrayType)
+    c3 = reconstruct("MultiPatch", b; params..., weighting = RowNormWeightingParameters())
+    c4 = reconstruct("MultiPatch", b; params..., weighting = RowNormWeightingParameters(), arrayType = arrayType)
     @test isapprox(parent(c3), parent(c4), rtol = 0.02)
 
     # Test Kaczmarz since it uses specific functions and not just mul!

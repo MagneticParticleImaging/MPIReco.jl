@@ -2,12 +2,13 @@ module MPIReco
   using Reexport
   @reexport using RegularizedLeastSquares
   @reexport using Tomograph
+  using Tomograph: AbstractPenalty
   using RegularizedLeastSquares.LinearOperators
   using RegularizedLeastSquares: dot_with_matrix_row, kaczmarz_update!
   @reexport using ImageUtils
   @reexport using MPIFiles
   import Tomograms
-  using Tomograms: Tomogram, ImageDomain, GridGeometry, GridAxis, NumericAxis, geometry, meta
+  using Tomograms: Tomogram, GridGeometry, GridAxis, NumericAxis
   const shape = MPIFiles.shape
   @reexport using AbstractImageReconstruction
   using AbstractImageReconstruction.AbstractTrees
@@ -41,22 +42,13 @@ module MPIReco
   import .MPIOperators: calculateTraceOfNormalMatrix, rowEnergy
   import MPIFiles: calibSize, calibFov, filterFrequencies
 
-  include("AlgorithmInterface.jl")
-  include("Background.jl")
-  include("PreProcessing/PreProcessing.jl")
-  include("LeastSquares.jl")
   include("Utils.jl")
-  include("RecoParameters.jl")
-  include("SystemMatrixParameters.jl")
-  include("Weighting.jl")
-  include("TemporalRegularization/TemporalRegularization.jl")
-  include("Reconstruction.jl")
-  include("MultiPatch.jl")
-  include("MultiPatchParameters.jl")
+  include("Core/Core.jl")
+  @reexport using .Iterative
   include("MotionCompensation/MotionCompensation.jl")
   include("Algorithms/Algorithms.jl")
-  include("Serialisation.jl")
   include("Callbacks.jl")
+  include("Deprecated/Deprecated.jl")
 
   function __init__()
     if haskey(ENV, "MPIRECO_PLAN_DIRS")
@@ -67,5 +59,5 @@ module MPIReco
       end
     end
   end
-  
+
 end # module

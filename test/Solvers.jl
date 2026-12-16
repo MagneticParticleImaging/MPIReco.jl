@@ -19,7 +19,7 @@ using MPIReco
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=calibSize(bSF), fov = calibFov(bSF))
-  params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
+  params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
 
 
   params[:penalties] = [L2(0.1f0)]
@@ -27,7 +27,6 @@ using MPIReco
 
   for solver in [Kaczmarz, CGNR, FISTA, OptISTA, POGM] # , ADMM, SplitBregman]
     params[:solver] = solver
-    params[:rho] = 0.3f0
     c = reconstruct("SinglePatch", b; params...)
     @test Tomograms.dims(c) == names
     @test scanneraxes(c, bSF, b) == values
@@ -36,9 +35,9 @@ using MPIReco
   end
 
   # The direct solvers against a converged iterative one
-  params[:constraints] = []
+  params[:enforceReal] = false
+  params[:enforcePositive] = false
   params[:iterations] = 500
-  delete!(params, :rho)
   reference = parent(reconstruct("SinglePatch", b; params..., solver = CGNR))
   @test isapprox(parent(reconstruct("SinglePatch", b; params..., solver = PseudoInverse)), reference, rtol = 0.01)
 end

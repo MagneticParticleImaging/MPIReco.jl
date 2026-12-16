@@ -26,7 +26,7 @@ using MPIReco
   setAll!(plan, :solver, Kaczmarz)
   setAll!(plan, :penalties, [L2(0.01f0)])
   setAll!(plan, :iterations, 100)
-  setAll!(plan, :bgParams, NoBackgroundCorrectionParameters())
+  setAll!(plan, :measBGCorrection, NoBackgroundCorrectionParameters())
   setAll!(plan, :spectralLeakageCorrection, false)
   setAll!(plan, :gridsize, calibSize(bSF))
   setAll!(plan, :fov, calibFov(bSF))  

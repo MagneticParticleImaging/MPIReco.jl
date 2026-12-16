@@ -85,50 +85,50 @@
   params[:penalties] = [L2(0.1f0)]
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=calibSize(bSF), fov = calibFov(bSF))
   # channel weighting
-  params[:weightingParams] = ChannelWeightingParameters(channelWeights = [1.0, 1.0, 1.0])
+  params[:weighting] = ChannelWeightingParameters(channelWeights = [1.0, 1.0, 1.0])
   c7a = reconstruct("SinglePatch", b; params...)
   exportImage(joinpath(imgdir, "Reconstruction7a.png"), Array(c7a[1,:,:,1,1]))
   @test compareImg("Reconstruction7a.png")
 
-  params[:weightingParams] = ChannelWeightingParameters(channelWeights = [1.0,0.001,1.0])
+  params[:weighting] = ChannelWeightingParameters(channelWeights = [1.0,0.001,1.0])
   c7b = reconstruct("SinglePatch", b; params...)
   exportImage(joinpath(imgdir, "Reconstruction7b.png"), Array(c7b[1,:,:,1,1]))
   @test compareImg("Reconstruction7b.png")
 
-  params[:weightingParams] = ChannelWeightingParameters(channelWeights = [0.001,1.0,1.0])
+  params[:weighting] = ChannelWeightingParameters(channelWeights = [0.001,1.0,1.0])
   c7c = reconstruct("SinglePatch", b; params...)
   exportImage(joinpath(imgdir, "Reconstruction7c.png"), Array(c7c[1,:,:,1,1]))
   @test compareImg("Reconstruction7c.png")
   
   
-  params[:weightingParams] = ChannelWeightingParameters(channelWeights = [1.0, 0.0, 1.0])
+  params[:weighting] = ChannelWeightingParameters(channelWeights = [1.0, 0.0, 1.0])
   c7d = reconstruct("SinglePatch", b; params...)
-  params[:weightingParams] = NoWeightingParameters()
+  params[:weighting] = NoWeightingParameters()
   params[:recChannels] = 1:1
   c7e = reconstruct("SinglePatch", b; params...)
   params[:recChannels] = 1:2
   @test isapprox(parent(c7d), parent(c7e))
 
-  params[:weightingParams] = ChannelWeightingParameters(channelWeights = [0.0, 1.0, 1.0])
+  params[:weighting] = ChannelWeightingParameters(channelWeights = [0.0, 1.0, 1.0])
   c7f = reconstruct("SinglePatch", b; params...)
-  params[:weightingParams] = NoWeightingParameters()
+  params[:weighting] = NoWeightingParameters()
   params[:recChannels] = 2:2
   c7g = reconstruct("SinglePatch", b; params...)
   params[:recChannels] = 1:2
   @test isapprox(parent(c7f), parent(c7g))
 
-  params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
+  params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
   c8 = reconstruct("SinglePatch", b; params...)
   exportImage(joinpath(imgdir, "Reconstruction8.png"), Array(c8[1,:,:,1,1]))
   @test compareImg("Reconstruction8.png")
 
-  c9a = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = NoWeightingParameters())
-  c9b = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = RowNormWeightingParameters())
+  c9a = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = NoWeightingParameters())
+  c9b = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = RowNormWeightingParameters())
   @test isapprox(parent(c9a), parent(c9b))
 
-  c10a = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = WhiteningWeightingParameters(whiteningMeas = bSF))
-  c10b = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = CompositeWeightingParameters([WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()]))
-  c10c = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = CompositeWeightingParameters(map(ProcessResultCache, [WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()])))
+  c10a = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = WhiteningWeightingParameters(whiteningMeas = bSF))
+  c10b = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = CompositeWeightingParameters([WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()]))
+  c10c = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = CompositeWeightingParameters(map(ProcessResultCache, [WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()])))
   @test isapprox(parent(c9a), parent(c9b))
   @test isapprox(parent(c10b), parent(c10c))
 

@@ -1,0 +1,62 @@
+export NoBackgroundCorrectionParameters
+struct NoBackgroundCorrectionParameters <: AbstractMPIBackgroundCorrectionParameters end
+
+export InternalBackgroundCorrectionParameters
+"""
+    InternalBackgroundCorrectionParameters(; interpolateBG = false)
+
+Subtracts the background frames of the measurement itself, with `interpolateBG` interpolated in time.
+"""
+@parameter struct InternalBackgroundCorrectionParameters <: AbstractMPIBackgroundCorrectionParameters
+  interpolateBG::Bool = false
+end
+
+export ExternalBackgroundCorrection
+"""
+    ExternalBackgroundCorrection <: AbstractMPIBackgroundCorrectionParameters
+
+Supertype of the corrections with a background measurement of its own. A subtype implements
+
+    (params)(algoT, u, frequencies, frames; kwargs...) -> corrected u
+
+for `u` with the dimensions frequency component, period and frame. `frames` are the numbers of the frames of `u` in the
+measurement, as means for averaged frames. `kwargs` are the keywords of `getMeasurementsFD` with which `u` was loaded.
+"""
+abstract type ExternalBackgroundCorrection <: AbstractMPIBackgroundCorrectionParameters end
+
+export SimpleExternalBackgroundCorrectionParameters
+"""
+    SimpleExternalBackgroundCorrectionParameters(; emptyMeas, bgFrames = [1])
+
+Subtracts the mean of the frames `bgFrames` of the measurement `emptyMeas`.
+"""
+@parameter struct SimpleExternalBackgroundCorrectionParameters <: ExternalBackgroundCorrection
+  emptyMeas::MPIFile
+  bgFrames::Union{Vector{Int64}, UnitRange{Int64}} = [1]
+end
+(params::SimpleExternalBackgroundCorrectionParameters)(::Type{<:AbstractMPIRecoAlgorithm}, u::AbstractArray, freqs, frames; kwargs...) =
+  u .- meanbackground(params.emptyMeas, params.bgFrames, freqs; kwargs...)
+
+export LinearInterpolatedExternalBackgroundCorrectionParameters
+"""
+    LinearInterpolatedExternalBackgroundCorrectionParameters(; emptyMeas, bgFrames = 1:1, bgFramesPost = 1:1)
+
+Subtracts a background that changes linearly from the mean of the frames `bgFrames` of the measurement `emptyMeas` to that
+of `bgFramesPost`. The frame numbers are the times, the frames of the measurement lie between them.
+"""
+@parameter struct LinearInterpolatedExternalBackgroundCorrectionParameters <: ExternalBackgroundCorrection
+  emptyMeas::MPIFile
+  bgFrames::UnitRange{Int64} = 1:1
+  bgFramesPost::UnitRange{Int64} = 1:1
+end
+function (params::LinearInterpolatedExternalBackgroundCorrectionParameters)(::Type{<:AbstractMPIRecoAlgorithm}, u::AbstractArray, freqs, frames; kwargs...)
+  start, stop = mean(params.bgFrames), mean(params.bgFramesPost)
+  start == stop && throw(ArgumentError("bgFrames and bgFramesPost have the same mean, the background can't be interpolated"))
+  before = meanbackground(params.emptyMeas, params.bgFrames, freqs; kwargs...)
+  after = meanbackground(params.emptyMeas, params.bgFramesPost, freqs; kwargs...)
+  alpha = real(eltype(u)).(reshape((frames .- start) ./ (stop - start), 1, 1, :))
+  return u .- (1 .- alpha) .* before .- alpha .* after
+end
+
+meanbackground(file, frames, freqs; kwargs...) =
+  getMeasurementsFD(file, false; kwargs..., bgCorrection = false, frames, numAverages = length(frames), frequencies = freqs)

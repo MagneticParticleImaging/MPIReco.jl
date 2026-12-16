@@ -18,20 +18,20 @@
     high = build(MPIRecoPlan("SinglePatch"; params...))
     cHigh = reconstruct(high, b)
     
-    S = high.S
-    u = high.params.pre(high, b, high.freqs)
+    S = high.model.operator
+    u = high.params.pre(high, b, high.frequencies).data
     cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)
 
     # Weighted
-    params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
+    params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
     high = build(MPIRecoPlan("SinglePatch"; params...))
     cHigh = reconstruct(high, b)
     
-    S = high.S
-    u = high.params.pre(high, b, high.freqs)
+    S = high.model.operator
+    u = high.params.pre(high, b, high.frequencies).data
     weights = high.weights
     cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     
@@ -60,22 +60,22 @@
     high = build(MPIRecoPlan("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
     cHigh = reconstruct(high, b)
     
-    S = high.S
-    u = high.params.pre(high, b, high.freqs)
-    op = MPIReco.getLinearOperator(high, high.params.reco)
+    S = high.model.operator
+    u = high.params.pre(high, b, high.frequencies).data
+    op = high.model.basis
     cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)
 
     # Weighted
-    params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
+    params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
     high = build(MPIRecoPlan("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
     cHigh = reconstruct(high, b)
     
-    S = high.S
-    u = high.params.pre(high, b, high.freqs)
-    op = MPIReco.getLinearOperator(high, high.params.reco)
+    S = high.model.operator
+    u = high.params.pre(high, b, high.frequencies).data
+    op = high.model.basis
     weights = high.weights
     cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     
@@ -103,20 +103,20 @@
     high = build(MPIRecoPlan("MultiPatch"; params...))
     cHigh = reconstruct(high, b)
     
-    S = copy(high.ffOp)
-    u = high.params.pre(high, b, high.freqs)
+    S = copy(high.model.operator)
+    u = high.params.pre(high, b, high.frequencies).data
     cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)
 
     # Weighted
-    params[:weightingParams] = RowNormWeightingParameters()
+    params[:weighting] = RowNormWeightingParameters()
     high = build(MPIRecoPlan("MultiPatch"; params...))
     cHigh = reconstruct(high, b)
     
-    S = copy(high.ffOp)
-    u = high.params.pre(high, b, high.freqs)
+    S = copy(high.model.operator)
+    u = high.params.pre(high, b, high.frequencies).data
     weights = high.weights
     cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     

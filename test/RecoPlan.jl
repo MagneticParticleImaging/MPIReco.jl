@@ -17,10 +17,10 @@
 
     plan = MPIRecoPlan("SinglePatch"; params...)
     algo = build(plan)
-    @test algo isa SinglePatchReconstructionAlgorithm
+    @test algo isa IterativeReconstruction
     @test isapprox(parent(reconstruct(algo, b)), parent(reconstruct("SinglePatch", b; params...)))
 
-    setAll!(plan, :weightingParams, WhiteningWeightingParameters(bSF, false))
+    setAll!(plan, :weighting, WhiteningWeightingParameters(bSF, false))
     algo = build(plan)
     reconstruct(algo, b)
     @test !isnothing(algo.weights)
@@ -36,25 +36,27 @@
     penalties = [L2(0.5), L1(0.1), TV(0.1), TV(0.2; dims = (:x, :y), iterationsTV = 5), L21(0.3; dims = :contrast),
                  Nuclear(0.1; dims = :contrast), LLR(0.1; block = (x = 4, y = 2), randshift = false), OnPart(:particles, L2(0.1)),
                  L2Regularization(0.5)]
-    constraints = [RealProjection(), PositiveProjection(), OnPart((:particles, :background), PositiveProjection()), Projection(abs)]
-    plan = MPIRecoPlan("SinglePatch"; penalties, constraints)
-    loaded = storeload(plan)
-    @test loaded.parameter.reco.penalties == penalties
-    @test loaded.parameter.reco.constraints == constraints
+    terms = [RealProjection(), PositiveProjection(), OnPart((:particles, :background), PositiveProjection()), Projection(abs)]
+    regularization(plan) = storeload(plan).parameter.solverParams.regParams
+    plan = MPIRecoPlan("SinglePatch"; penalties, constraints = CustomConstraintParameters(terms))
+    @test regularization(plan).penalties == penalties
+    @test regularization(plan).constraints.terms == terms
 
-    # Without constraints, which differs from the default
-    setAll!(plan, :constraints, [])
-    @test isempty(storeload(plan).parameter.reco.constraints)
+    # A single penalty, and the constraints by their names
+    plan = MPIRecoPlan("SinglePatch"; penalties = L2(0.5), enforcePositive = false)
+    @test regularization(plan).penalties == L2(0.5)
+    @test regularization(plan).constraints.enforcePositive == false
+    plan = MPIRecoPlan("SinglePatch"; penalties = [])
+    @test isempty(regularization(plan).penalties)
 
     # An operator can't be stored
     setAll!(plan, :penalties, [Transformed(ones(2, 2), L1(0.1))])
     @test_throws ArgumentError storeload(plan)
   end
 
-  @testset "Renamed Regularization Parameters" begin
-    @test_throws "penalties" MPIRecoPlan("SinglePatch"; reg = [L2Regularization(0.1f0)])
-    @test_throws "constraints" MPIRecoPlan("SinglePatch"; enforcePositive = false)
-    # The hands-free reconstruction has this parameter
-    @test MPIRecoPlan("SinglePatchHandsFree"; enforcePositive = false) isa RecoPlan
+  @testset "Plans" begin
+    for name in getRecoPlanList()
+      @test MPIRecoPlan(replace(name, ".toml" => "")) isa RecoPlan
+    end
   end
 end

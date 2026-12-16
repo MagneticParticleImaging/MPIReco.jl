@@ -55,7 +55,7 @@
   @test !isapprox(parent(c1), parent(c2))
   # Including weights
   plan = MPIRecoPlan("SinglePatch"; params...)
-  setAll!(plan, :weightingParams, ChannelWeightingParameters([0.4, 0.2]))
+  setAll!(plan, :weighting, ChannelWeightingParameters([0.4, 0.2]))
   algo = build(plan)
   c1 = reconstruct(algo, b)
   c2 = reconstruct(algo, b)

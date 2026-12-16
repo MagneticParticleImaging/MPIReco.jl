@@ -64,6 +64,7 @@ arrayTypes = areTypesDefined ? arrayTypes : []
 @testset "MPIReco" begin
   if !areTypesDefined
     include("Operators.jl")
+    include("ImagingModel.jl")
     include("Caching.jl")
     include("RecoPlan.jl")
     #include("LoadSaveMDF.jl")
