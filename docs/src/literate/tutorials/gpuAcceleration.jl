@@ -22,7 +22,7 @@ params[:recChannels] = 1:2
 params[:spectralLeakageCorrection] = true
 params[:sf] = bSF
 params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
-params[:reg] = [L2Regularization(0.1f0)]
+params[:penalties] = [L2(0.1f0)]
 
 # Specifying the GPU array type to use, allows reconstruction algorithm to move the system matrix and data to the GPU after frequency filtering:
 c = reconstruct("SinglePatch", b; params..., arrayType = gpu, iterations = 100, solver = CGNR);

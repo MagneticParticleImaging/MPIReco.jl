@@ -31,7 +31,7 @@ params[:minFreq] = 80e3
 params[:recChannels] = 1:2
 params[:spectralLeakageCorrection] = true
 params[:sf] = bSF
-params[:reg] = [L2Regularization(0.1f0)]
+params[:penalties] = [L2(0.1f0)]
 
 ourWeighting = AlternatingWeightingParameters(collect(range(0.0, 1.0, length=5)))
 

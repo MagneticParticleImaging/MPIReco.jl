@@ -161,11 +161,7 @@ adaptSF(arrayType, SF) = adapt(arrayType, SF)
 adaptSF(arrayType::Type{<:Array}, SF) = SF
 
 prepareSF(solver::Type{Kaczmarz}, SF, grid) = transpose(SF), grid
-prepareSF(solver::Type{PseudoInverse}, SF, grid) = SVD(svd(transpose(SF))...), grid
-prepareSF(solver::Type{DirectSolver}, SF, grid) = RegularizedLeastSquares.tikhonovLU(copy(transpose(SF))), grid
 prepareSF(solver::Type{Kaczmarz}, SF::AbstractSparseArray, grid) = transpose(SF), grid
-prepareSF(solver::Type{PseudoInverse}, SF::AbstractSparseArray, grid) = SVD(svd(transpose(SF))...), grid
-prepareSF(solver::Type{DirectSolver}, SF::AbstractSparseArray, grid) = RegularizedLeastSquares.tikhonovLU(copy(transpose(SF))), grid
 
 prepareSF(solver, SF , grid) = copy(transpose(SF)), grid
 prepareSF(solver, SF::AbstractSparseArray, grid) = sparse(transpose(SF)), grid

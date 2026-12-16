@@ -1,5 +1,5 @@
 export MultiPatchReconstructionAlgorithm, MultiPatchReconstructionParameter
-@parameter struct MultiPatchReconstructionParameter{arrT <: AbstractArray,F<:AbstractFrequencyFilterParameter,O<:AbstractMultiPatchOperatorParameter, S<:AbstractSolverParameters, FF<:AbstractFocusFieldPositions, FFSF<:AbstractFocusFieldPositions, R <: AbstractRegularization, W<:AbstractWeightingParameters} <: AbstractMultiPatchReconstructionParameters
+@parameter struct MultiPatchReconstructionParameter{arrT <: AbstractArray,F<:AbstractFrequencyFilterParameter,O<:AbstractMultiPatchOperatorParameter, S<:AbstractSolverParameters, FF<:AbstractFocusFieldPositions, FFSF<:AbstractFocusFieldPositions, P<:AbstractVector, C<:AbstractVector, W<:AbstractWeightingParameters} <: AbstractMultiPatchReconstructionParameters
   arrayType::Type{arrT} = Array
   # File
   sf::MultiMPIFile
@@ -8,7 +8,8 @@ export MultiPatchReconstructionAlgorithm, MultiPatchReconstructionParameter
   ffPos::FF = DefaultFocusFieldPositions()
   ffPosSF::FFSF = DefaultFocusFieldPositions()
   solverParams::S
-  reg::Vector{R} = AbstractRegularization[]
+  penalties::P = []
+  constraints::C = [PositiveProjection()]
   weightingParams::Union{W, AbstractUtilityReconstructionParameters{W}} = NoWeightingParameters()
 end
 
@@ -120,11 +121,11 @@ end
 function (params::MultiPatchReconstructionParameter)(algo::MultiPatchReconstructionAlgorithm, u::AbstractArray)
   weights = params.weightingParams(algo, u, WeightingType(params.weightingParams))
 
-  solver = LeastSquaresParameters(S = algo.ffOp, reg = params.reg, solverParams = params.solverParams, weights = weights)
+  xdomain = framedomain(algo.ffOp.grid, algo.ffOp, u)
 
-  result = solver(algo, u)
+  result = solveframes(params.solverParams, algo.ffOp, u, xdomain; weights, params.penalties, params.constraints)
 
-  return gridresult(result, algo.ffOp.grid, algo.sf)
+  return gridresult(result)
 end
 
 function (params::Union{W, ProcessResultCache{W}})(algo::MultiPatchReconstructionAlgorithm, u, ::MeasurementBasedWeighting) where W<:AbstractWeightingParameters

@@ -17,7 +17,7 @@
   params[:iterations] = 1
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.0f0)]
+  params[:penalties] = [L2(0.0f0)]
   params[:solver] = Kaczmarz
 
   c1 = reconstruct("SinglePatch", b; params...)
@@ -82,7 +82,7 @@
   =#
 
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.1f0)]
+  params[:penalties] = [L2(0.1f0)]
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=calibSize(bSF), fov = calibFov(bSF))
   # channel weighting
   params[:weightingParams] = ChannelWeightingParameters(channelWeights = [1.0, 1.0, 1.0])
@@ -122,13 +122,13 @@
   exportImage(joinpath(imgdir, "Reconstruction8.png"), Array(c8[1,:,:,1,1]))
   @test compareImg("Reconstruction8.png")
 
-  c9a = reconstruct("SinglePatch", b; params..., reg = [L2Regularization(0.0)], weightingParams = NoWeightingParameters())
-  c9b = reconstruct("SinglePatch", b; params..., reg = [L2Regularization(0.0)], weightingParams = RowNormWeightingParameters())
+  c9a = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = NoWeightingParameters())
+  c9b = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = RowNormWeightingParameters())
   @test isapprox(parent(c9a), parent(c9b))
 
-  c10a = reconstruct("SinglePatch", b; params..., reg = [L2Regularization(0.0)], weightingParams = WhiteningWeightingParameters(whiteningMeas = bSF))
-  c10b = reconstruct("SinglePatch", b; params..., reg = [L2Regularization(0.0)], weightingParams = CompositeWeightingParameters([WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()]))
-  c10c = reconstruct("SinglePatch", b; params..., reg = [L2Regularization(0.0)], weightingParams = CompositeWeightingParameters(map(ProcessResultCache, [WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()])))
+  c10a = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = WhiteningWeightingParameters(whiteningMeas = bSF))
+  c10b = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = CompositeWeightingParameters([WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()]))
+  c10c = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weightingParams = CompositeWeightingParameters(map(ProcessResultCache, [WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()])))
   @test isapprox(parent(c9a), parent(c9b))
   @test isapprox(parent(c10b), parent(c10c))
 
@@ -141,7 +141,7 @@
   params[:iterations] = 1
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.0f0)]
+  params[:penalties] = [L2(0.0f0)]
   params[:solver] = Kaczmarz
 
   freqs = filterFrequencies(bSF; minFreq = params[:minFreq], recChannels = params[:recChannels], SNRThresh = params[:SNRThresh])

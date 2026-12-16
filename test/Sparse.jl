@@ -26,7 +26,7 @@ using MPIReco
   params[:iterations] = 3
   params[:spectralLeakageCorrection] = false
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.1f0)]
+  params[:penalties] = [L2(0.1f0)]
   params[:solver] = Kaczmarz
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=calibSize(bSF), fov = calibFov(bSF))
   c1 = reconstruct("SinglePatch", b; params...)
@@ -43,7 +43,7 @@ using MPIReco
   params[:iterations] = 3
   params[:spectralLeakageCorrection] = false
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.1f0)]
+  params[:penalties] = [L2(0.1f0)]
   params[:numAverages] = 100
   params[:solver] = Kaczmarz
   #params[ :tfCorrection, false
@@ -63,7 +63,7 @@ using MPIReco
 
   params[:SNRThresh] = 3
   params[:iterations] = 1
-  params[:reg] = [L2Regularization(0.01f0)]
+  params[:penalties] = [L2(0.01f0)]
   c4 = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "DCT-IV", useDFFoV = false)
   @test Tomograms.dims(c4) == names
   @test scanneraxes(c4, bSF, b) == values
@@ -97,7 +97,7 @@ using MPIReco
     params[:iterations] = 3
     params[:spectralLeakageCorrection] = false
     params[:sf] = MultiContrastFile([bSF, bSF])
-    params[:reg] = [L2Regularization(0.1f0)]
+    params[:penalties] = [L2(0.1f0)]
     params[:numAverages] = 100
     params[:solver] = Kaczmarz
     params[:redFactor] = redFactor
@@ -112,7 +112,7 @@ using MPIReco
 
     params[:SNRThresh] = 3
     params[:iterations] = 1
-    params[:reg] = [L2Regularization(0.01f0)]
+    params[:penalties] = [L2(0.01f0)]
     c = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "DCT-IV", useDFFoV = false)
     @test size(c, 1) == length(params[:sf])
     @test size(c4)[2:end] == size(c)[2:end]
@@ -138,7 +138,7 @@ using MPIReco
       params[:iterations] = 3
       params[:spectralLeakageCorrection] = false
       params[:sf] = MultiContrastFile([bSF, bSF])
-      params[:reg] = [L2Regularization(0.1f0)]
+      params[:penalties] = [L2(0.1f0)]
       params[:numAverages] = 100
       params[:solver] = Kaczmarz
       params[:sparseTrafo] = "FFT"

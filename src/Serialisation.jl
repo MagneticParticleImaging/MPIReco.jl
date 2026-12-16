@@ -97,6 +97,43 @@ function StructUtils.lift(style::MPIRecoStyle, ::Type{Vector{T}}, source::Vector
     return identity.(result), source
 end
 
+# The penalties and constraints of Tomograph are stored with their type and fields, those of RegularizedLeastSquares as above
+const StoredTerm = Union{L2, L1, TV, L21, Nuclear, LLR, OnPart, RealProjection, PositiveProjection, Projection}
+function StructUtils.lower(style::MPIRecoStyle, term::T) where {T<:StoredTerm}
+  dict = Dict{String, Any}(MODULE_TAG => string(parentmodule(T)), TYPE_TAG => string(nameof(T)))
+  for field in fieldnames(T)
+    value = getfield(term, field)
+    isnothing(value) || (dict[string(field)] = lowerTermField(style, value))
+  end
+  return dict
+end
+StructUtils.lower(::MPIRecoStyle, term::Union{Transformed, PlugAndPlay}) =
+  throw(ArgumentError("a plan with the penalty $(nameof(typeof(term))) can't be stored: its operator or model can't be written to a file"))
+lowerTermField(style, value) = StructUtils.lower(style, value)
+lowerTermField(style, names::Tuple{Vararg{Symbol}}) = collect(string.(names))
+lowerTermField(style, block::NamedTuple) = [Dict{String, Any}("dim" => string(name), "size" => size) for (name, size) in pairs(block)]
+
+termNames(names) = Tuple(Symbol.(names))
+liftTerm(::Type{T}, style, dict) where {T<:Union{L2, L1}} = T(dict["lambda"])
+liftTerm(::Type{<:TV}, style, dict) = TV(dict["lambda"]; dims = haskey(dict, "dims") ? termNames(dict["dims"]) : nothing, iterationsTV = dict["iterationsTV"])
+liftTerm(::Type{T}, style, dict) where {T<:Union{L21, Nuclear}} = T(dict["lambda"]; dims = termNames(dict["dims"]))
+liftTerm(::Type{<:LLR}, style, dict) = LLR(dict["lambda"]; block = (; (Symbol(b["dim"]) => b["size"] for b in dict["block"])...),
+                                           randshift = dict["randshift"], fullyOverlapping = dict["fullyOverlapping"], L = dict["L"])
+liftTerm(::Type{<:OnPart}, style, dict) = OnPart(termNames(dict["part"]), liftTerm(style, dict["term"]))
+liftTerm(::Type{T}, style, dict) where {T<:Union{RealProjection, PositiveProjection}} = T()
+liftTerm(::Type{<:Projection}, style, dict) = Projection(MODULE_DICT[][dict["f"][MODULE_TAG], dict["f"][TYPE_TAG]])
+liftTerm(::Type{T}, style, dict) where {T<:AbstractRegularization} = first(StructUtils.lift(style, T, dict))
+function liftTerm(style, dict)
+  if !(dict isa Dict && haskey(dict, MODULE_TAG) && haskey(dict, TYPE_TAG))
+    error("Entry of penalties or constraints is missing its type: $dict")
+  end
+  return liftTerm(MODULE_DICT[][dict[MODULE_TAG], dict[TYPE_TAG]], style, dict)
+end
+# Every entry of a vector is stored in this style, such as the terms of penalties and constraints
+StructUtils.lower(style::MPIRecoStyle, values::AbstractVector) = [StructUtils.lower(style, value) for value in values]
+# The type of the fields for penalties and constraints
+StructUtils.lift(style::MPIRecoStyle, ::Type{AbstractVector}, source::Vector) = identity.([liftTerm(style, dict) for dict in source]), source
+
 function StructUtils.lower(::MPIRecoStyle, norm::T) where {T<:AbstractRegularizationNormalization}
     return Dict{String, Any}(
         MODULE_TAG => string(parentmodule(T)),

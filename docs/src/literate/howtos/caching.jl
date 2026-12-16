@@ -17,7 +17,7 @@ params[:minFreq] = 80e3
 params[:recChannels] = 1:2
 params[:spectralLeakageCorrection] = true
 params[:sf] = bSF
-params[:reg] = [L2Regularization(0.1f0)];
+params[:penalties] = [L2(0.1f0)];
 
 # Caching is disabled by default and if you modify the blueprint of a plan, for example by providing a different weighting strategy.
 # To opt into caching you call a reconstruction with a true flag as the third argument:
@@ -38,7 +38,7 @@ plan = MPIRecoPlan("SinglePatch")
 setAll!(plan, params)
 results = []
 for λ in [0.1f0, 0.5f0, 1.0f0]
-  setAll!(plan, :reg, [L2Regularization(λ)])
+  setAll!(plan, :penalties, [L2(λ)])
   c = reconstruct(build(plan), b)
   push!(results, c[1, :, :, 1, 1].data)
 end

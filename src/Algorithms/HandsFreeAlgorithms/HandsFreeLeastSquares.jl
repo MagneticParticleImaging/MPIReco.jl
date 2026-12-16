@@ -11,23 +11,30 @@ export HandsFreeSolverParameters
   flattenIters::Bool=false
 end
 
-function (params::LeastSquaresParameters{Kaczmarz, O, SF, R, SL, W})(t::Type{<:AbstractMPIRecoAlgorithm}, u::AbstractArray, snr::AbstractVector) where {O, SF, R, SL <: HandsFreeSolverParameters, W}
+"""
+    handsfree(solverParams, S, u, snr; op, weights)
 
-  solverParams = params.solverParams
-  N = size(params.S, 2)
-  M = div(length(params.S), N)
+Reconstructs every frame of `u` with the hands-free Kaczmarz method, which chooses the regularization and the number of
+iterations with the signal-to-noise ratios `snr` of the rows of `S`. Gives a matrix with one column per frame.
+"""
+function handsfree(solverParams::HandsFreeSolverParameters, S, u::AbstractArray, snr::AbstractVector; op = nothing, weights = nothing)
+
+  N = size(S, 2)
   L = size(u)[end]
-  u = reshape(u, M, L)
+  u = reshape(u, size(S, 1), L)
   c = zeros(N, L)
 
-  reg, _ = prepareRegularization([L2Regularization(real(eltype(u))(solverParams.startλ))], params)
+  reg = AbstractRegularization[L2Regularization(real(eltype(u))(solverParams.startλ))]
+  if solverParams.enforceReal
+    push!(reg, solverParams.enforcePositive ? PositiveRegularization() : RealRegularization())
+  end
+  if !isnothing(op)
+    reg = map(r -> TransformedRegularization(r, op), reg)
+  end
 
-  S = params.S
-  if !isnothing(params.weights)
-    S = ProdOp(WeightingOp(params.weights), S)
-    for l = 1:L
-      u[:, l] = params.weights.*u[:, l]
-    end
+  if !isnothing(weights)
+    S = ProdOp(WeightingOp(weights), S)
+    u = weights .* u
   end
 
   it = zeros(L)
@@ -45,8 +52,8 @@ function (params::LeastSquaresParameters{Kaczmarz, O, SF, R, SL, W})(t::Type{<:A
     w_it[l] = solv.state.wanted_iters
 
     # Store frame
-    if !isnothing(params.op)
-      d[:] = params.op*d
+    if !isnothing(op)
+      d[:] = op*d
     end
     c[:, l] = Array(real(d))
     
@@ -69,8 +76,8 @@ function (params::LeastSquaresParameters{Kaczmarz, O, SF, R, SL, W})(t::Type{<:A
       w_it[l] = solv.state.iteration
   
       # Store frame
-      if !isnothing(params.op)
-        d[:] = params.op*d
+      if !isnothing(op)
+        d[:] = op*d
       end
       c[:, l] = Array(real(d))  
     end

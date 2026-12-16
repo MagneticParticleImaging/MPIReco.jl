@@ -24,7 +24,7 @@ using MPIReco
   setAll!(plan, :maxFreq, 600e3)
   #setAll!(plan, :maxMixingOrder, maxMixingOrder) # This was used in old tests, but didn't have any effect anymore, now it does
   setAll!(plan, :solver, Kaczmarz)
-  setAll!(plan, :reg, [L2Regularization(0.01f0)])
+  setAll!(plan, :penalties, [L2(0.01f0)])
   setAll!(plan, :iterations, 100)
   setAll!(plan, :bgParams, NoBackgroundCorrectionParameters())
   setAll!(plan, :spectralLeakageCorrection, false)

@@ -70,7 +70,7 @@ function getRecoPlanList(; full = false)
 end
 
 export addRecoPlanModule, getRecoPlanModules
-const recoPlanModules::Vector{Module} = [AbstractImageReconstruction, MPIFiles, MPIReco, RegularizedLeastSquares]
+const recoPlanModules::Vector{Module} = [AbstractImageReconstruction, MPIFiles, MPIReco, RegularizedLeastSquares, Tomograph]
 """
     addRecoPlanPath(mod::Module)
 
@@ -118,7 +118,7 @@ The cache size (in number of plans) can be changed with by setting the `MPIRECO_
 ```julia
 julia> mdf = MPIFile("data.mdf");
 
-julia> reconstruct("SinglePatch", mdf; solver = Kaczmarz, reg = [L2Regularization(0.3f0)], iterations = 10, frames = 1:10, ...)
+julia> reconstruct("SinglePatch", mdf; solver = Kaczmarz, penalties = [L2(0.3f0)], iterations = 10, frames = 1:10, ...)
 ```
 """
 function reconstruct(name::AbstractString, data::Union{MPIFile, AbstractArray}, cache::Bool = false, modules = getRecoPlanModules(); kwargs...)
@@ -128,18 +128,12 @@ end
 """
     reconstruct(f::Base.Callable, args...; kwargs...)
 
-Attach a callback `f(solver, frame, iteration)` to the reconstruction. Callbacks are passed as a `callbacks` keyword argument to the underlying algorithm
+Attach a callback `f(solver, frame, iteration)` to the reconstruction. Callbacks are passed as a `callbacks` keyword argument to the underlying algorithm,
+which takes a callback or a vector of callbacks.
 For more information on solver callbacks, see the RegularizedLeastSquares documentation.
 """
 function reconstruct(f, name::AbstractString, args...; kwargs...)
-  frame = 0
-  function frame_counter_callback(solver, iteration)
-    if iteration == 0
-      frame += 1
-    end
-    f(solver, frame, iteration)
-  end
-  reconstruct(name, args...; kwargs..., callbacks = frame_counter_callback)
+  reconstruct(name, args...; kwargs..., callbacks = f)
 end
 # Load plan with RecoCache consideration
 function loadRecoPlan(name::AbstractString, cache::Bool, modules; kwargs...)
@@ -161,9 +155,20 @@ function loadRecoPlan(name::AbstractString, cache::Bool, modules; kwargs...)
   return plan
 end
 function setKwargs!(plan; kwargs...)
+  checkRegularizationKwargs(plan, keys(kwargs))
   setFirst = filter(kw->kw[2] isa Union{<:AbstractImageReconstructionAlgorithm, <:AbstractImageReconstructionParameters, <:AbstractRecoPlan}, kwargs)
   setAll!(plan; setFirst...)
   setAll!(plan; [kw for kw in kwargs if kw ∉ setFirst]...)
+end
+# Without a property of this name the plan would ignore the regularization with only a warning
+function checkRegularizationKwargs(plan, names)
+  for name in (:reg, :enforceReal, :enforcePositive)
+    if name in names && !any(p -> hasproperty(p, name), PreOrderDFS(plan))
+      throw(ArgumentError("the plan has no parameter `$name`: give the regularization as `penalties`, such as " *
+                          "`penalties = [L2(0.1f0)]`, and `constraints`, such as `constraints = [PositiveProjection()]` " *
+                          "(the default), `[RealProjection()]` or `[]`"))
+    end
+  end
 end
 # Load plan from a .toml file
 function loadRecoPlan(planfile::AbstractString, modules; kwargs...)

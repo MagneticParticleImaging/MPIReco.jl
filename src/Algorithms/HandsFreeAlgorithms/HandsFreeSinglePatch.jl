@@ -25,11 +25,9 @@ function (params::SinglePatchHandsFreeReconstructionParameter)(algo::SinglePatch
 
   B = getLinearOperator(algo, params)
 
-  solver = LeastSquaresParameters(op = B, S = algo.S, reg = L2Regularization[], solverParams = params.solverParams, weights = weights)
-
   snr = real(eltype(algo.S)).(vec(MPIFiles.getCalibSNR(algo.sf)[algo.freqs, 1]))
 
-  result = solver(algo, u, snr)
+  result = handsfree(params.solverParams, algo.S, u, snr; op = B, weights)
 
   return gridresult(result, algo.grid, algo.sf)
 end

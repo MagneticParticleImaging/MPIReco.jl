@@ -10,7 +10,7 @@
   params[:iterations] = 2
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.0f0)]
+  params[:penalties] = [L2(0.0f0)]
   params[:solver] = Kaczmarz
   
     
@@ -31,4 +31,16 @@
   cb = CompareSolutionPerFrameCallback(ref)
   c2 = reconstruct(cb, "SinglePatch", b; params...)
   @test length(cb.results) == length(params[:frames])
+
+  # A vector of callbacks, with the index of the frame
+  frames = Int64[]
+  cb = StoreSolutionPerFrameCallback()
+  c3 = reconstruct("SinglePatch", b; params..., callbacks = [cb, (solver, frame, iteration) -> push!(frames, frame)])
+  @test length(cb.solutions) == length(params[:frames])
+  @test frames == repeat(1:3, inner = params[:iterations] + 1)
+
+  # All frames share one solver
+  solvers = Set{UInt64}()
+  reconstruct((solver, frame, iteration) -> push!(solvers, objectid(solver)), "SinglePatch", b; params...)
+  @test length(solvers) == 1
 end

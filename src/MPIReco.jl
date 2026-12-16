@@ -1,11 +1,12 @@
 module MPIReco
   using Reexport
   @reexport using RegularizedLeastSquares
+  @reexport using Tomograph
   using RegularizedLeastSquares.LinearOperators
   @reexport using ImageUtils
   @reexport using MPIFiles
   import Tomograms
-  using Tomograms: Tomogram, GridGeometry, GridAxis, NumericAxis, geometry, meta
+  using Tomograms: Tomogram, ImageDomain, GridGeometry, GridAxis, NumericAxis, geometry, meta
   const shape = MPIFiles.shape
   @reexport using AbstractImageReconstruction
   using AbstractImageReconstruction.AbstractTrees

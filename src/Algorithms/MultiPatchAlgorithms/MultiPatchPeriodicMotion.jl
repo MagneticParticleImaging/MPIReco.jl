@@ -13,11 +13,12 @@ export PeriodicMotionPreProcessing, PeriodicMotionReconstructionParameter
   weightingParams::Union{W, AbstractUtilityReconstructionParameters{W}} = NoWeightingParameters()
 end
 
-@parameter struct PeriodicMotionReconstructionParameter{F<:AbstractFrequencyFilterParameter, S<:AbstractSolverParameters, R <: AbstractRegularization, arrT <: AbstractArray} <: AbstractMultiPatchReconstructionParameters
+@parameter struct PeriodicMotionReconstructionParameter{F<:AbstractFrequencyFilterParameter, S<:AbstractSolverParameters, P<:AbstractVector, C<:AbstractVector, arrT <: AbstractArray} <: AbstractMultiPatchReconstructionParameters
   sf::MultiMPIFile
   freqFilter::F
   solverParams::S
-  reg::Vector{R} = AbstractRegularization[]
+  penalties::P = []
+  constraints::C = [PositiveProjection()]
   arrayType::Type{arrT} = Array
 end
 
@@ -85,10 +86,10 @@ function (params::PeriodicMotionPreProcessing{SimpleExternalBackgroundCorrection
   return bgParams(algoT, result, frequencies), ffOp, weights
 end
 
-function (params::PeriodicMotionReconstructionParameter)(algo::MultiPatchReconstructionAlgorithm, u::Array)
-  solver = LeastSquaresParameters(S = algo.ffOp, reg = params.reg, solverParams = params.solverParams, weights = algo.weights)
+function (params::PeriodicMotionReconstructionParameter)(algo::MultiPatchReconstructionAlgorithm, u::AbstractArray)
+  xdomain = framedomain(algo.ffOp.grid, algo.ffOp, u)
 
-  result = solver(algo, u)
+  result = solveframes(params.solverParams, algo.ffOp, u, xdomain; algo.weights, params.penalties, params.constraints)
 
-  return gridresult(result, algo.ffOp.grid, algo.sf)
+  return gridresult(result)
 end

@@ -14,7 +14,7 @@ params[:minFreq] = 80e3
 params[:recChannels] = 1:rxNumChannels(b)
 params[:iterations] = 1
 params[:spectralLeakageCorrection] = true;
-params[:reg] = [L2Regularization(0.0f0)]
+params[:penalties] = [L2(0.0f0)]
 
 
 cHigh = reconstruct("SinglePatch", b; params...);
@@ -29,7 +29,7 @@ S, grid = getSF(bSF, freqs, sparseTrafo, Kaczmarz)
 typeof.([S, grid])
 
 # Now we can configur a low-level reconstruction:
-cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg])
+cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties])
 # Note that the low-level reconstruction returns a matrix without any metadata unlike the other reconstructions.
 # The second dimension of the result matrix are the frames. To compare and plot our data we have to reshape it:
 sliceLow = sliceLow = reshape(cLow[:, 1], Tuple(grid.shape))

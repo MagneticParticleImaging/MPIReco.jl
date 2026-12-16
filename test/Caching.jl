@@ -20,7 +20,7 @@
   params[:iterations] = 1
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.0f0)]
+  params[:penalties] = [L2(0.0f0)]
   params[:solver] = Kaczmarz
 
   # Default is no caching

@@ -23,7 +23,7 @@ params[:minFreq] = 80e3
 params[:recChannels] = 1:2
 params[:spectralLeakageCorrection] = true
 params[:sf] = bSF
-params[:reg] = [L2Regularization(0.1f0)];
+params[:penalties] = [L2(0.1f0)];
 
 # To apply different strategies, we simply swap out the `weightingParams` of our single-patch algorithm.
 cChannel = reconstruct("SinglePatch", b; params..., weightingParams = ChannelWeightingParameters([0.8, 0.2]))

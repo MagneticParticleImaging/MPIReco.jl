@@ -22,7 +22,7 @@ using MPIReco
   params[:iterations] = 1
   params[:spectralLeakageCorrection] = false
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.0f0)]
+  params[:penalties] = [L2(0.0f0)]
   params[:tfCorrection] = false
   params[:solver] = Kaczmarz
   c1 = reconstruct("MultiPatch", b; params...)

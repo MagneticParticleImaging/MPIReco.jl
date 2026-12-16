@@ -11,7 +11,7 @@
     params[:iterations] = 1
     params[:spectralLeakageCorrection] = true
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.0f0)]
+    params[:penalties] = [L2(0.0f0)]
     params[:solver] = Kaczmarz
 
     # No weighting
@@ -20,7 +20,7 @@
     
     S = high.S
     u = high.params.pre(high, b, high.freqs)
-    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
+    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)
@@ -33,7 +33,7 @@
     S = high.S
     u = high.params.pre(high, b, high.freqs)
     weights = high.weights
-    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
+    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)
@@ -51,7 +51,7 @@
     params[:iterations] = 3
     params[:spectralLeakageCorrection] = false
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.1f0)]
+    params[:penalties] = [L2(0.1f0)]
     params[:numAverages] = 100
     params[:solver] = Kaczmarz
     params[:redFactor] = redFactor
@@ -63,7 +63,7 @@
     S = high.S
     u = high.params.pre(high, b, high.freqs)
     op = MPIReco.getLinearOperator(high, high.params.reco)
-    cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
+    cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)
@@ -77,7 +77,7 @@
     u = high.params.pre(high, b, high.freqs)
     op = MPIReco.getLinearOperator(high, high.params.reco)
     weights = high.weights
-    cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
+    cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)
@@ -95,7 +95,7 @@
     params[:iterations] = 1
     params[:spectralLeakageCorrection] = false
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.0f0)]
+    params[:penalties] = [L2(0.0f0)]
     params[:tfCorrection] = false
     params[:solver] = Kaczmarz
 
@@ -105,7 +105,7 @@
     
     S = copy(high.ffOp)
     u = high.params.pre(high, b, high.freqs)
-    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
+    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)
@@ -118,7 +118,7 @@
     S = copy(high.ffOp)
     u = high.params.pre(high, b, high.freqs)
     weights = high.weights
-    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
+    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
     @test isapprox(parent(cHigh), cLow)

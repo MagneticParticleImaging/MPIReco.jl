@@ -19,6 +19,14 @@ function gridresult(result::Array, shp::AbstractVector{Int64}, numcolors::Int64)
   return cArray
 end
 
+"""
+    gridresult(result::Tomogram)
+
+The real part of a solution with the dimensions (x, y, z, contrast, frame) as an array with the dimensions (contrast,
+x, y, z, frame).
+"""
+gridresult(result::Tomogram) = permutedims(Float32.(real.(parent(result))), (4, 1, 2, 3, 5))
+
 function generateHeaderDict(bSF::MPIFile, b::MPIFile)
   #header["spatialorder"] TODO
   header = loadMetadata(b)

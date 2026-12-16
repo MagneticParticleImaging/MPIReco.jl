@@ -21,7 +21,7 @@ Key features are
 
 * Frequency filtering for memory efficient reconstruction. Only frequencies used
   during reconstructions are loaded into memory.
-* Different solvers provided by the package [RegularizedLeastSquares.jl](https://github.com/tknopp/RegularizedLeastSquares.jl)
+* Different solvers provided by the package [RegularizedLeastSquares.jl](https://github.com/tknopp/RegularizedLeastSquares.jl), and penalties and constraints that are stated with [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl)
 * High-level and low-level reconstruction interfaces provide maximum flexibility for
   the user
 * Flexible algorithm definition and parametrization with [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl) and the possibilty to define and include custom reconstruction algorithms

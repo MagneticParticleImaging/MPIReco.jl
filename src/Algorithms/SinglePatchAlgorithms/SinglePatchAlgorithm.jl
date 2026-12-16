@@ -1,12 +1,13 @@
 @parameter struct SinglePatchReconstructionParameter{L<:AbstractSystemMatrixLoadingParameter, SL<:AbstractLinearSolver,
-   arrT <: AbstractArray, SP<:AbstractSolverParameters{SL}, R<:AbstractRegularization, W<:AbstractWeightingParameters} <: AbstractSinglePatchReconstructionParameters
+   arrT <: AbstractArray, SP<:AbstractSolverParameters{SL}, P<:AbstractVector, C<:AbstractVector, W<:AbstractWeightingParameters} <: AbstractSinglePatchReconstructionParameters
   # File
   sf::MPIFile
   sfLoad::Union{L, AbstractUtilityReconstructionParameters{L}}
   arrayType::Type{arrT} = Array
   # Solver
   solverParams::SP
-  reg::Vector{R} = AbstractRegularization[]
+  penalties::P = []
+  constraints::C = [PositiveProjection()]
   weightingParams::Union{W, AbstractUtilityReconstructionParameters{W}} = NoWeightingParameters()
 end
 
@@ -36,7 +37,7 @@ function prepareSystemMatrix(reco::SinglePatchReconstructionParameter{L,S}) wher
   return freqs, sf, grid, reco.arrayType
 end
 
-function prepareWeights(reco::SinglePatchReconstructionParameter{L,S,arrT,SP,R,W}, freqs, sf) where {L, S, arrT, SP, R, W<:AbstractWeightingParameters}
+function prepareWeights(reco::SinglePatchReconstructionParameter{L,S,arrT,SP,P,C,W}, freqs, sf) where {L, S, arrT, SP, P, C, W<:AbstractWeightingParameters}
   return reco.weightingParams(AbstractMPIRecoAlgorithm, freqs, sf, nothing, reco.arrayType)
 end
 
@@ -44,7 +45,7 @@ function (params::SinglePatchParameters)(algo::SinglePatchReconstructionAlgorith
   return params(algo, data, algo.freqs)
 end
 
-function (params::Union{A, ProcessResultCache{<:A}})(algo::SinglePatchReconstructionAlgorithm, f::MPIFile, args...) where A <: AbstractMPIPreProcessingParameters
+function (params::Union{A, ProcessResultCache{<:A}})(algo::AbstractSinglePatchReconstructionAlgorithm, f::MPIFile, args...) where A <: AbstractMPIPreProcessingParameters
   result = params(typeof(algo), f, args...)
   if eltype(algo.S) != eltype(result)
     @warn "System matrix and measurement have different element data type. Mapping measurment data to system matrix element type."
@@ -60,11 +61,11 @@ function (params::SinglePatchReconstructionParameter)(algo::SinglePatchReconstru
 
   B = getLinearOperator(algo, params)
 
-  solver = LeastSquaresParameters(op = B, S = algo.S, reg = params.reg, solverParams = params.solverParams, weights = weights)
+  xdomain = framedomain(algo.grid, algo.S, u)
 
-  result = solver(algo, u)
+  result = solveframes(params.solverParams, algo.S, u, xdomain; basis = B, weights, params.penalties, params.constraints)
 
-  return gridresult(result, algo.grid, algo.sf)
+  return gridresult(result)
 end
 
 function (params::Union{W, ProcessResultCache{W}})(algo::SinglePatchReconstructionAlgorithm, u, ::MeasurementBasedWeighting) where W<:AbstractWeightingParameters

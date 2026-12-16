@@ -18,7 +18,7 @@ for arrayType in arrayTypes
     params[:iterations] = 1
     params[:spectralLeakageCorrection] = true
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.0f0)]
+    params[:penalties] = [L2(0.0f0)]
     params[:solver] = CGNR
   
     c1 = reconstruct("SinglePatch", b; params...)
@@ -50,7 +50,7 @@ for arrayType in arrayTypes
     params[:iterations] = 3
     params[:spectralLeakageCorrection] = false
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.1f0)]
+    params[:penalties] = [L2(0.1f0)]
     params[:numAverages] = 100
     params[:solver] = CGNR
     params[:redFactor] = redFactor
@@ -96,7 +96,7 @@ for arrayType in arrayTypes
     params[:iterations] = 50
     params[:spectralLeakageCorrection] = false
     params[:sf] = bSFs
-    params[:reg] = [L2Regularization(0.0f0)]
+    params[:penalties] = [L2(0.0f0)]
     params[:tfCorrection] = false
     params[:solver] = CGNR
 
@@ -125,7 +125,7 @@ for arrayType in arrayTypes
     params[:iterations] = 1
     params[:spectralLeakageCorrection] = false
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.0f0)]
+    params[:penalties] = [L2(0.0f0)]
     params[:tfCorrection] = false
     params[:solver] = Kaczmarz
     c5 = reconstruct("MultiPatch", b; params...)

@@ -22,7 +22,7 @@ using MPIReco
   params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
 
 
-  params[:reg] = [L2Regularization(0.1f0)]
+  params[:penalties] = [L2(0.1f0)]
   params[:iterations] = 100
 
   for solver in [Kaczmarz, CGNR, FISTA, OptISTA, POGM] # , ADMM, SplitBregman]
@@ -35,4 +35,10 @@ using MPIReco
     @test compareImg("Solver_$solver.png")
   end
 
+  # The direct solvers against a converged iterative one
+  params[:constraints] = []
+  params[:iterations] = 500
+  delete!(params, :rho)
+  reference = parent(reconstruct("SinglePatch", b; params..., solver = CGNR))
+  @test isapprox(parent(reconstruct("SinglePatch", b; params..., solver = PseudoInverse)), reference, rtol = 0.01)
 end
