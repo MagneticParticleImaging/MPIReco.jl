@@ -98,5 +98,5 @@ function (params::AbstractSinglePatchAlgorithmParameters)(algo::SinglePatchTwoSt
   cPost = reconstruct(algo.algoLow, data)
 
   # Addition
-  result = Tomogram(parent(cPost) + cThresh, geometry(cPost); dims=Tomograms.dims(cPost), meta=meta(cPost))
+  result = Tomogram(parent(cPost) + cThresh, Tomograms.domain(cPost); meta=meta(cPost))
 end

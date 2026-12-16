@@ -15,8 +15,8 @@ using Dagger
 # frame times in s
 function recoaxes(img)
   g = geometry(img)
-  return (Tomograms.dims(img).contrast, (axiscoords(g, d) .* u"mm" for d in 1:3)...,
-          Tomograms.dims(img).time .* u"s")
+  return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"mm" for d in 1:3)...,
+          Tomograms.axis(img, :time) .* u"s")
 end
 
 # The axes of a reconstruction with one patch placed in the scanner of the measurement `meas`: its
@@ -24,8 +24,8 @@ end
 function scanneraxes(img, sf, meas)
   t = transform_between(Tomograms.space(img), MPIScanner(), sf, meas)
   g = transform_geometry(geometry(img), t)
-  return (Tomograms.dims(img).contrast, (axiscoords(g, d) .* u"mm" for d in 1:3)...,
-          Tomograms.dims(img).time .* u"s")
+  return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"mm" for d in 1:3)...,
+          Tomograms.axis(img, :time) .* u"s")
 end
 
 # Distributed reconstructions (DMPIFile) run through MPIReco's Dagger extension, which needs

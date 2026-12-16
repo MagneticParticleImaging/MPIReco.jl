@@ -30,7 +30,7 @@ using MPIReco
   params[:solver] = Kaczmarz
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=calibSize(bSF), fov = calibFov(bSF))
   c1 = reconstruct("SinglePatch", b; params...)
-  @test keys(Tomograms.dims(c1)) == names
+  @test Tomograms.dims(c1) == names
   @test scanneraxes(c1, bSF, b) == values
   exportImage(joinpath(imgdir, "Sparse1.png"), Array(c1[1,:,:,1,1]))
   @test compareImg("Sparse1.png")
@@ -50,13 +50,13 @@ using MPIReco
   params[:redFactor] = redFactor
 
   c2 = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "FFT", useDFFoV = false)
-  @test keys(Tomograms.dims(c2)) == names
+  @test Tomograms.dims(c2) == names
   @test scanneraxes(c2, bSF, b) == values
   exportImage(joinpath(imgdir, "Sparse2.png"), Array(c2[1,:,:,1,1]))
   @test compareImg("Sparse2.png")
 
   c3 = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "FFT", useDFFoV = true)
-  @test keys(Tomograms.dims(c3)) == names
+  @test Tomograms.dims(c3) == names
   @test scanneraxes(c3, bSF, b) == valuesDF
   exportImage(joinpath(imgdir, "Sparse3.png"), Array(c3[1,:,:,1,1]))
   @test compareImg("Sparse3.png")
@@ -65,25 +65,25 @@ using MPIReco
   params[:iterations] = 1
   params[:reg] = [L2Regularization(0.01f0)]
   c4 = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "DCT-IV", useDFFoV = false)
-  @test keys(Tomograms.dims(c4)) == names
+  @test Tomograms.dims(c4) == names
   @test scanneraxes(c4, bSF, b) == values
   exportImage(joinpath(imgdir, "Sparse4.png"), Array(c4[1,:,:,1,1]))
   @test compareImg("Sparse4.png")
 
   c5 = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "DCT-IV", useDFFoV = true, spectralLeakageCorrection = true)
-  @test keys(Tomograms.dims(c5)) == names
+  @test Tomograms.dims(c5) == names
   @test scanneraxes(c5, bSF, b) == valuesDF
   exportImage(joinpath(imgdir, "Sparse5.png"), Array(c5[1,:,:,1,1]))
   @test compareImg("Sparse5.png")
 
   c6 = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "DST", useDFFoV = false)
-  @test keys(Tomograms.dims(c6)) == names
+  @test Tomograms.dims(c6) == names
   @test scanneraxes(c6, bSF, b) == values
   exportImage(joinpath(imgdir, "Sparse6.png"), Array(c6[1,:,:,1,1]))
   @test compareImg("Sparse6.png")
 
   c7 = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "DST", useDFFoV = true, spectralLeakageCorrection = true)
-  @test keys(Tomograms.dims(c7)) == names
+  @test Tomograms.dims(c7) == names
   @test scanneraxes(c7, bSF, b) == valuesDF
   exportImage(joinpath(imgdir, "Sparse7.png"), Array(c7[1,:,:,1,1]))
   @test compareImg("Sparse7.png")

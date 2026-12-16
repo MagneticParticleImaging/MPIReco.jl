@@ -251,9 +251,9 @@ interpolated to) as it is. `transform_between(space, MPIScanner(), sf, meas)` pl
 scanner where the fields allow it.
 """
 function recoImage(c::AbstractArray{T,5}, grid::RegularGridPositions, dt, meta; space) where {T}
-  dims = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
+  axes = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
           time=NumericAxis(range(0.0, step=Float64(ustrip(u"s", dt)), length=size(c, 5)); unit="s"))
-  return Tomogram(c, GridGeometry(grid; space); dims, meta)
+  return Tomogram(c, GridGeometry(grid; space); axes, meta)
 end
 
 """
@@ -268,7 +268,7 @@ function recoImage(c::AbstractArray{T,5}, pixspacing, offset, dt, meta) where {T
   # an axis with one voxel and no extent (a 2D grid) keeps the spacing 0
   g = GridGeometry(size(c)[2:4]; spacing=Tuple(ustrip.(u"mm", pixspacing)), origin=Tuple(ustrip.(u"mm", offset)),
                    space=MPIScanner())
-  dims = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
+  axes = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
           time=NumericAxis(range(0.0, step=Float64(ustrip(u"s", dt)), length=size(c, 5)); unit="s"))
-  return Tomogram(c, g; dims, meta)
+  return Tomogram(c, g; axes, meta)
 end
