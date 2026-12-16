@@ -25,10 +25,10 @@ end
 function MultiPatchReconstructionAlgorithm(params::MultiPatchParameters{<:PeriodicMotionPreProcessing,<:PeriodicMotionReconstructionParameter,<:AbstractMPIPostProcessingParameters})
   reco = params.reco
   freqs = reco.freqFilter(MultiPatchReconstructionAlgorithm, reco.sf)
-  return MultiPatchReconstructionAlgorithm{typeof(params), reco.arrayType, typeof(reco.arrayType{Float32}(undef, 0))}(params, nothing, reco.sf, nothing, reco.arrayType, nothing, nothing, nothing, freqs, Channel{Any}(Inf))
+  return MultiPatchReconstructionAlgorithm{typeof(params), reco.arrayType, typeof(reco.arrayType{Float32}(undef, 0))}(params, nothing, reco.sf, nothing, reco.arrayType, nothing, nothing, nothing, freqs, @reconstruction_internals MultiPatchReconstructionAlgorithm)
 end
 
-function (params::MultiPatchParameters{PT, R, T})(algo::MultiPatchReconstructionAlgorithm{P}, data::MPIFile) where {R, T, PT <: PeriodicMotionPreProcessing, P <: MultiPatchOperator{PT, R, T}}
+function (params::MultiPatchParameters{<:PeriodicMotionPreProcessing})(algo::MultiPatchReconstructionAlgorithm, data::MPIFile)
   result = params(algo, data, algo.freqs)
   
   # Create Image (maybe image parameter as post params?)
@@ -36,7 +36,7 @@ function (params::MultiPatchParameters{PT, R, T})(algo::MultiPatchReconstruction
   pixspacing = (voxelSize(algo.sf) ./ sfGradient(data,3) .* sfGradient(algo.sf,3)) * 1000u"mm"
   offset = (fieldOfViewCenter(algo.ffOp.grid) .- 0.5.*fieldOfView(algo.ffOp.grid) .+ 0.5.*spacing(algo.ffOp.grid)) * 1000u"mm"
   dt = acqNumAverages(data) * dfCycle(data) * 1 * 1u"s" # Motion has no averages
-  result = recoImage(result, pixspacing, offset, dt, MDFRecoMetadata(data))
+  return recoImage(result, pixspacing, offset, dt, MDFRecoMetadata(data))
 end
 
 function (params::Union{OP, ProcessResultCache{OP}})(algo::MultiPatchReconstructionAlgorithm, 
