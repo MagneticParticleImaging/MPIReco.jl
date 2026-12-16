@@ -1,17 +1,32 @@
 export SinglePatchTwoStepReconstructionParameters, SinglePatchTwoStepReconstructionAlgorithm
-@parameter struct SinglePatchTwoStepReconstructionParameters{L_H<:AbstractSystemMatrixLoadingParameter, L_L<:AbstractSystemMatrixLoadingParameter, S<:AbstractLinearSolver, SP_H<:AbstractSolverParameters, SP_L<:AbstractSolverParameters, R_H<:AbstractRegularization, R_L<:AbstractRegularization} <: AbstractSinglePatchReconstructionParameters
+"""
+    SinglePatchTwoStepReconstructionParameters(; Γ, sf, sfLoadHigh, sfLoadLow, solverParams_high, solverParams_low,
+                                                 penalties_high, penalties_low, constraints_high, constraints_low,
+                                                 weightingParams, arrayType)
+
+Reconstructs high and low concentrations in two steps. The first reconstruction, with the parameters `high`, gives the
+high concentrations: the voxels whose magnitude is at least the fraction `Γ` of the maximum. Their signal is subtracted
+from the measurement, and the second reconstruction, with the parameters `low`, gives the rest. The result is the sum of
+both. Both system matrices must lie on the same grid.
+"""
+@parameter struct SinglePatchTwoStepReconstructionParameters{L_H<:AbstractSystemMatrixLoadingParameter, L_L<:AbstractSystemMatrixLoadingParameter,
+  arrT<:AbstractArray, SP_H<:AbstractSolverParameters, SP_L<:AbstractSolverParameters, P_H<:AbstractVector, P_L<:AbstractVector,
+  C_H<:AbstractVector, C_L<:AbstractVector, W<:AbstractWeightingParameters} <: AbstractSinglePatchReconstructionParameters
   # Threshhold
   Γ::Float64
   # File
   sf::MPIFile
   sfLoadHigh::Union{L_H, AbstractUtilityReconstructionParameters{L_H}}
   sfLoadLow::Union{L_L, AbstractUtilityReconstructionParameters{L_L}}
+  arrayType::Type{arrT} = Array
   # Solver
-  solver::Type{S}
   solverParams_high::SP_H
   solverParams_low::SP_L
-  reg_high::Vector{R_H} = AbstractRegularization[]
-  reg_low::Vector{R_L} = AbstractRegularization[]
+  penalties_high::P_H = []
+  penalties_low::P_L = []
+  constraints_high::C_H = [PositiveProjection()]
+  constraints_low::C_L = [PositiveProjection()]
+  weightingParams::Union{W, AbstractUtilityReconstructionParameters{W}} = NoWeightingParameters()
 end
 @reconstruction constructor = false mutable struct SinglePatchTwoStepReconstructionAlgorithm{P<:AbstractSinglePatchAlgorithmParameters} <: AbstractSinglePatchReconstructionAlgorithm
   @parameter params::P
@@ -20,83 +35,48 @@ end
   algoLow::SinglePatchReconstructionAlgorithm
 end
 
-# Bit hacky: Create transparent parameter to give to inner algorithm
-@parameter mutable struct TwoStepSubstractionPreProcessingParameter{B, PR<:AbstractMPIPreProcessingParameters{B}} <: AbstractMPIPreProcessingParameters{B}
-  pre::PR
-  proj::Array{ComplexF32} = zeros(ComplexF32, 0, 0)
-end
-function Base.getproperty(param::TwoStepSubstractionPreProcessingParameter, field::Symbol)
-  if field == :proj || field == :pre
-    return getfield(param, field)
-  else
-    return getproperty(getfield(param, :pre), field)
-  end
-end
-function AbstractImageReconstruction.toKwargs(param::TwoStepSubstractionPreProcessingParameter; kwargs...)
-  result = toKwargs(param.pre; kwargs...)
-  result[:proj] = param.proj
-  return result
-end
-function AbstractImageReconstruction.fromKwargs(type::Type{TwoStepSubstractionPreProcessingParameter{B, T}}; kwargs...) where {B, T}
-  args = Dict{Symbol, Any}()
-  dict = values(kwargs)
-  for field in fieldnames(T)
-    if haskey(dict, field)
-      args[field] = getproperty(dict, field)
-    end
-  end
-  proj = getproperty(dict, :proj)
-  inner = T(;args...)
-  return type(;pre = inner, proj = proj)
-end
-
-function (params::TwoStepSubstractionPreProcessingParameter)(t::Type{<:AbstractMPIRecoAlgorithm}, args...)
-  meas = params.pre(t, args...)
-  return meas .- params.proj
-end
-
-# Specify multi threaded variant, s.t. substraction happens on collected results
-#function (params::TwoStepSubstractionPreProcessingParameter)(algo::T, threadedInput::MultiThreadedInput, frequencies::Vector{CartesianIndex{2}}) where T <: SinglePatchReconstructionAlgorithm
-#  meas = params.pre(algo, threadedInput, frequencies)
-#  return meas .- params.proj
-#end
-
-function SinglePatchReconstruction(params::SinglePatchParameters{<:CommonPreProcessingParameters, <:SinglePatchTwoStepReconstructionParameters, PT}) where {PT <:AbstractMPIPostProcessingParameters}
+function SinglePatchReconstruction(params::SinglePatchParameters{<:AbstractMPIPreProcessingParameters, <:SinglePatchTwoStepReconstructionParameters, PT}) where {PT <:AbstractMPIPostProcessingParameters}
   return SinglePatchTwoStepReconstructionAlgorithm(params)
 end
-function SinglePatchTwoStepReconstructionAlgorithm(params::SinglePatchParameters{<:CommonPreProcessingParameters, <:SinglePatchTwoStepReconstructionParameters, PT}) where {PT <:AbstractMPIPostProcessingParameters}
-  recoHigh = SinglePatchReconstructionParameter(; sf = params.reco.sf, sfLoad = params.reco.sfLoadHigh, solver = params.reco.solver, solverParams = params.reco.solverParams_high, reg = params.reco.reg_high)
-  recoLow = SinglePatchReconstructionParameter(; sf = params.reco.sf, sfLoad = params.reco.sfLoadLow, solver = params.reco.solver, solverParams = params.reco.solverParams_low, reg = params.reco.reg_low)
-  algoHigh = SinglePatchReconstruction(SinglePatchParameters(params.pre, recoHigh, params.post))
-  # First load proper S, grid and freqs
-  algoLow = SinglePatchReconstruction(SinglePatchParameters(params.pre, recoLow, params.post))
-  # Then construct "custom" SinglePatchAlgorithm
-  paramsLow = SinglePatchParameters(TwoStepSubstractionPreProcessingParameter(;pre = algoLow.params.pre), algoLow.params.reco, algoLow.params.post)
-  algoLow = SinglePatchReconstructionAlgorithm(paramsLow, params.reco.sf, algoLow.S, algoLow.grid, algoLow.freqs, algoLow.output)
-  return SinglePatchTwoStepReconstructionAlgorithm(params, algoHigh, algoLow, @reconstruction_internals SinglePatchTwoStepReconstructionAlgorithm)
+function SinglePatchTwoStepReconstructionAlgorithm(params::SinglePatchParameters{<:AbstractMPIPreProcessingParameters, <:SinglePatchTwoStepReconstructionParameters, PT}) where {PT <:AbstractMPIPostProcessingParameters}
+  reco = params.reco
+  recoHigh = SinglePatchReconstructionParameter(; reco.sf, sfLoad = reco.sfLoadHigh, reco.arrayType, solverParams = reco.solverParams_high,
+                                                penalties = reco.penalties_high, constraints = reco.constraints_high, reco.weightingParams)
+  recoLow = SinglePatchReconstructionParameter(; reco.sf, sfLoad = reco.sfLoadLow, reco.arrayType, solverParams = reco.solverParams_low,
+                                               penalties = reco.penalties_low, constraints = reco.constraints_low, reco.weightingParams)
+  algoHigh = SinglePatchReconstruction(SinglePatchParameters(; params.pre, reco = recoHigh))
+  algoLow = SinglePatchReconstruction(SinglePatchParameters(; params.pre, reco = recoLow))
+  if shape(algoHigh.grid) != shape(algoLow.grid)
+    throw(ArgumentError("the system matrices of the two steps have the grids $(shape(algoHigh.grid)) and $(shape(algoLow.grid)); they must be the same"))
+  end
+  return SinglePatchTwoStepReconstructionAlgorithm{typeof(params)}(params, algoHigh, algoLow, @reconstruction_internals SinglePatchTwoStepReconstructionAlgorithm)
 end
+recoAlgorithmTypes(::Type{SinglePatchTwoStepReconstructionAlgorithm}) = SystemMatrixBasedAlgorithm()
 
-function (params::AbstractSinglePatchAlgorithmParameters)(algo::SinglePatchTwoStepReconstructionAlgorithm, data)
-  # First reco
-  cPre = reconstruct(algo.algoHigh, data)
+function (params::SinglePatchParameters)(algo::SinglePatchTwoStepReconstructionAlgorithm, data::MPIFile)
+  (; algoHigh, algoLow) = algo
+
+  # First reconstruction
+  uHigh = params.pre(algoHigh, data, algoHigh.freqs)
+  cHigh = algoHigh.params.reco(algoHigh, uHigh)
 
   # Thresholding
-  thresh = maximum(abs.(cPre))*algo.params.reco.Γ
-  cThresh = map(x-> abs(x) < thresh ? 0.0 : x, parent(cPre))
-  
-  # Projection into raw data space
-  uProj = zeros(ComplexF32, size(algo.algoLow.S, 1), 1, size(cThresh)[end])
-  cMapped = map(ComplexF32, cThresh)
-  for frame = 1:size(uProj, 3)
-    uProj[:, 1, frame] = algo.algoLow.S*vec(cMapped[1, :, :, :, frame])
-  end
+  thresh = maximum(abs, cHigh) * params.reco.Γ
+  cThresh = map(x -> abs(x) < thresh ? zero(x) : x, cHigh)
 
-  # Prepare subtraction
-  algo.algoLow.params.pre.proj = uProj
+  # Second reconstruction without the signal of the first, the preprocessed measurement may be cached and is not changed
+  uLow = params.pre(algoLow, data, algoLow.freqs)
+  cLow = algoLow.params.reco(algoLow, uLow .- reshape(projectframes(algoLow, cThresh), size(uLow)))
 
-  # Second reconstruction
-  cPost = reconstruct(algo.algoLow, data)
+  result = params.post(algo, cLow + cThresh)
+  return finalizeResult(algoLow, result, data)
+end
 
-  # Addition
-  result = Tomogram(parent(cPost) + cThresh, Tomograms.domain(cPost); meta=meta(cPost))
+# the signal of the concentrations c, with the dimensions (contrast, x, y, z, frame), in the rows of the system matrix
+function projectframes(algo::SinglePatchReconstructionAlgorithm, c::AbstractArray{T, 5}) where T
+  x = reshape(permutedims(c, (2, 3, 4, 1, 5)), :, size(c, 5))
+  x = adapt(algo.arrayType, map(eltype(algo.S), x))
+  B = getLinearOperator(algo, algo.params.reco)
+  coefficients(frame) = isnothing(B) ? x[:, frame] : adjoint(B) * x[:, frame]
+  return reduce(hcat, [algo.S * coefficients(frame) for frame in axes(x, 2)])
 end
