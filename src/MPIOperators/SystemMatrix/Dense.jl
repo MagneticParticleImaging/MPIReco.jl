@@ -1,14 +1,17 @@
-function converttoreal(S::AbstractArray{Complex{T}},f) where T
-  N = prod(calibSize(f))
-  M = div(length(S),N)
-  S = reshape(S,N,M)
-  S = reshape(reinterpret(T,vec(S)),(2*N,M))
-  for l=1:M
-    tmp = S[:,l]
-    S[1:N,l] = tmp[1:2:end]
-    S[N+1:end,l] = tmp[2:2:end]
+# The columns of S are the frequency components. Each gives two columns, its real and its imaginary part, which is the order of
+# `MPIFiles.returnasreal` for a measurement. The result is an array in memory, whose rows Kaczmarz can use.
+function converttoreal(S::AbstractMatrix{Complex{T}}) where T
+  result = Matrix{T}(undef, size(S, 1), 2 * size(S, 2))
+  for l in axes(S, 2)
+    @views result[:, 2l-1] .= real.(S[:, l])
+    @views result[:, 2l] .= imag.(S[:, l])
   end
-  return S
+  return result
+end
+# the same values for the voxels of the calibration `f`, with the imaginary below the real part
+function converttoreal(S::AbstractArray{Complex{T}}, f) where T
+  N = prod(calibSize(f))
+  return reshape(converttoreal(reshape(S, N, :)), 2 * N, :)
 end
 
 getSF(f::MPIFile; recChannels=1:numReceivers(f), kargs...) = getSF(f, filterFrequencies(f, recChannels=recChannels); kargs...)
@@ -87,7 +90,7 @@ alongside to your FOV-selection."
   end
   
   if loadasreal
-    S = converttoreal(S,bSF)
+    S = converttoreal(reshape(S, prod(gridsize), :))
     resSize = [gridsize..., 2*length(frequencies)*numPeriods]
   else
     resSize = [gridsize...,length(frequencies)*numPeriods]
@@ -108,9 +111,7 @@ function getSF(bSF::MPIFile, mx::Int, my::Int, mz::Int, recChan::Int; bgcorrecti
   maxFreq  = rxNumFrequencies(bSF)
   freq = mixFactorToFreq(bSF, mx, my, mz)
   freq = clamp(freq,0,maxFreq-1)
-  k = freq + (recChan-1)*maxFreq
-  @debug "Frequency = $k"
-  SF, grid = getSF(bSF,[k+1],returnasmatrix = true, bgcorrection=bgcorrection)
+  SF, grid = getSF(bSF, [CartesianIndex(freq + 1, recChan)]; returnasmatrix = true, bgcorrection)
   N = calibSize(bSF)
   SF = reshape(SF,N[1],N[2],N[3])
 

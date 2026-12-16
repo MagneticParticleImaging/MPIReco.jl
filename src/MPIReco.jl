@@ -37,9 +37,12 @@ module MPIReco
 
   include("MPIOperators/MPIOperators.jl")
   @reexport using .MPIOperators
-  using .MPIOperators: TemporalRegularizationOperator, adaptSF, dfFov, ffPos, fov, getSizes, gridSize, gridSizeCommon, measPath,
-                       numReceivers, prepareNormalSF, prepareSF, sfGradient, voxelSize
-  import .MPIOperators: calculateTraceOfNormalMatrix, rowEnergy
+  # The functions that are not exported are in reach as well, such as `MPIReco.converttoreal`
+  for name in names(MPIOperators; all = true)
+    if !startswith(string(name), "#") && !(name in (:MPIOperators, :eval, :include, :shape))
+      @eval import .MPIOperators: $name
+    end
+  end
   import MPIFiles: calibSize, calibFov, filterFrequencies
 
   include("Utils.jl")

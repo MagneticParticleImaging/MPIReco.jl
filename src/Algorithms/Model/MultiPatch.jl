@@ -62,15 +62,13 @@ operatorkwargs(params::ExplicitMultiPatchParameter, patches) =
 
 export RegularMultiPatchOperatorParameter
 """
-    RegularMultiPatchOperatorParameter(; calibBGCorrection = false, denoiseWeight = 0.0, roundPatches = false,
-                                       tfCorrection = true)
+    RegularMultiPatchOperatorParameter(; calibBGCorrection = false, roundPatches = false, tfCorrection = true)
 
 Assigns to each patch the system matrix of the same gradient with the nearest position. `roundPatches` moves the patches
 to the nearest voxel of the grid, which saves system matrices that are interpolated to the positions between them.
 """
 @parameter struct RegularMultiPatchOperatorParameter <: AbstractMultiPatchOperatorParameter
   calibBGCorrection::Bool = false
-  denoiseWeight::Float64=0.0
   roundPatches::Bool = false
   tfCorrection::Bool = true
 end

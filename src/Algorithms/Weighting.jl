@@ -12,8 +12,14 @@ implements `MPIReco.needsmeasurement(params) = true` and takes the [`MPIMeasurem
 """
 abstract type AbstractWeightingParameters <: AbstractMPIRecoParameters end
 
-# weights per frequency component for all patches, which are the rows of the operator
-weightrows(weights, operator) = repeat(weights, div(size(operator, 1), length(weights)))
+# weights per frequency component for all patches, which are the rows of the operator. A real operator has two rows per
+# component, one after the other: the real and the imaginary part.
+function weightrows(weights, operator)
+  if eltype(operator) <: Real && iseven(div(size(operator, 1), length(weights)))
+    weights = repeat(weights, inner = 2)
+  end
+  return repeat(weights, div(size(operator, 1), length(weights)))
+end
 
 export NoWeightingParameters
 struct NoWeightingParameters <: AbstractWeightingParameters end

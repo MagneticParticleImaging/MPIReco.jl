@@ -10,6 +10,12 @@ function (params::NoFrequencyFilterParameter)(::Type{<:AbstractMPIRecoAlgorithm}
 end
 
 export DirectSelectionFrequencyFilterParameters
+"""
+    DirectSelectionFrequencyFilterParameters(; freqIndices)
+
+The given frequency components: a vector of `CartesianIndex(component, channel)`, or of integers for the same components of
+all receive channels.
+"""
 struct DirectSelectionFrequencyFilterParameters{T <: Union{Integer, CartesianIndex{2}}, FIT <: AbstractVector{T}} <: AbstractFrequencyFilterParameter
   freqIndices::Union{Nothing, FIT}
   function DirectSelectionFrequencyFilterParameters(;freqIndices::FIT = nothing) where FIT
@@ -24,9 +30,7 @@ struct DirectSelectionFrequencyFilterParameters{T <: Union{Integer, CartesianInd
   end
 end
 function (params::DirectSelectionFrequencyFilterParameters)(::Type{<:AbstractMPIRecoAlgorithm}, file::MPIFile)
-  nFreq = params.freqIndices
-  nReceivers = rxNumChannels(file)
-  return vec([CartesianIndex{2}(i, j) for i in nFreq, j in nReceivers])
+  return vec([CartesianIndex{2}(i, j) for i in params.freqIndices, j in 1:rxNumChannels(file)])
 end
 function (params::DirectSelectionFrequencyFilterParameters{<:CartesianIndex{2}})(::Type{<:AbstractMPIRecoAlgorithm}, file::MPIFile)
   return params.freqIndices

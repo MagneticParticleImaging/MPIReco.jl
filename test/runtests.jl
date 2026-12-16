@@ -87,7 +87,7 @@ arrayTypes = areTypesDefined ? arrayTypes : []
     include("ReconstructionGPU.jl")
     include("LowLevel.jl")
     include("Callbacks.jl")
-    #include("SMCenter.jl")
+    include("SMCenter.jl")
     #include("SMRecovery.jl") # will be moved to SMTools
   else
     include("ReconstructionGPU.jl")

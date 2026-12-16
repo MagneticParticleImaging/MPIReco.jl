@@ -1,3 +1,11 @@
+"""
+    TemporalRegularizationOperator(S, Φ, L; interpMeth = :linear, idxFG = 1:L, idxBG = 1:L)
+
+The operator of all `L` frames of a measurement at once, for images and backgrounds that change slowly. The unknown has an
+image for each of the frames `idxFG` and the coefficients of the background for each of the frames `idxBG`, which are
+interpolated linearly for the frames between them. Both contain the first and the last frame. `S` is the system matrix, and
+the columns of `Φ` are the vectors of the background. It has the functions for `Kaczmarz`.
+"""
 mutable struct TemporalRegularizationOperator{T, V<:AbstractMatrix{T}} <: AbstractMPIOperator{T}
   S::V
   Φ::V
@@ -40,7 +48,7 @@ function TemporalRegularizationOperator(S, Φ, L; interpMeth=:linear, idxFG=1:L,
   idxCoeffsFG, idxCoeffsBG, coeffsFG, coeffsBG = 
        calculateInterpolatingCoefficients(L, idxFG, idxBG, interpMeth)
 
-  N = size(S,2)*length(idxFG)+size(S,2)*length(idxBG)
+  N = size(S,2)*length(idxFG)+size(Φ,2)*length(idxBG)
   M = size(S,1)*L
 
   return TemporalRegularizationOperator(S, Φ, N, M, L, idxFG, idxBG, 
@@ -96,18 +104,10 @@ function RegularizedLeastSquares.dot_with_matrix_row(Op::TemporalRegularizationO
   
   MSub, NSub, Q, J, Γ = getSizes(Op)
 
-  #@info "Blub"
-  #@info MSub, NSub, Q, J, Γ 
-  #@info size(x), k
-
   i,l = getSubIdxRows(k, MSub)
   xFG = reshape( view(x, 1:NSub*J), NSub, J)
   xBG = reshape( view(x, (NSub*J+1):(NSub*J+Q*Γ)), Q, Γ)
   
-  #@info l 
-  #@info size(Op.idxCoeffsFG)
-  #@info Op.idxCoeffsFG[l]
-
   tmpFG = Op.coeffsFG[l][1] * xFG[:, Op.idxCoeffsFG[l][1]]
   for κ=2:length(Op.idxCoeffsFG[l])
     tmpFG .+= Op.coeffsFG[l][κ] * xFG[:, Op.idxCoeffsFG[l][κ]]
@@ -158,25 +158,7 @@ function RegularizedLeastSquares.kaczmarz_update!(Op::TemporalRegularizationOper
   return
 end
 
-function RegularizedLeastSquares.initkaczmarz(Op::TemporalRegularizationOperator,λ,weights::Vector)
-  T = typeof(real(Op.S[1]))
-  denom = T[]
-  rowindex = Int64[]
-  MSub, NSub, Q, S, Γ = getSizes(Op)
-
-  s² = [rownorm²(Op.S,i) for i=1:MSub]
-  φ² = [rownorm²(Op.Φ,i) for i=1:MSub]
-
-  for l=1:Op.L
-    for i=1:MSub
-      if s²[i] > 0 || φ²[i] > 0
-        k = i+MSub*(l-1)
-        push!(denom,1 / (s²[i]*sum(abs.(Op.coeffsFG[l]).^2) + 
-                         φ²[i]*sum(abs.(Op.coeffsBG[l]).^2) + λ)) 
-        push!(rowindex,k) 
-      end
-    end
-  end
-
-  denom, rowindex
+function RegularizedLeastSquares.rownorm²(Op::TemporalRegularizationOperator, k::Int64)
+  i, l = getSubIdxRows(k, size(Op.S, 1))
+  return rownorm²(Op.S, i) * sum(abs2, Op.coeffsFG[l]) + rownorm²(Op.Φ, i) * sum(abs2, Op.coeffsBG[l])
 end

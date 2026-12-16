@@ -1,5 +1,5 @@
 function MultiPatchOperatorExpliciteMapping(SFs::MultiMPIFile, freq; bgCorrection::Bool,
-                    denoiseWeight=0, FFPos=zeros(0,0), FFPosSF=zeros(0,0),
+                    FFPos=zeros(0,0), FFPosSF=zeros(0,0),
                     gradient=zeros(0,0,0),
                     roundPatches = false,
                     SFGridCenter = hcat(calibFovCenter.(SFs)...),

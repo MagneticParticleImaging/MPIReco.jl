@@ -6,8 +6,6 @@
 # src/MPIOperators/TemporalRegularization.jl.
 #
 # Missing:
-# - `rownorm²` of the operator, which Kaczmarz needs. The operator has an `initkaczmarz` with three arguments, which
-#   RegularizedLeastSquares does not call anymore; its formula gives the norms of the rows.
 # - a problem with all frames in one data term, `MPIProblem` has one per frame
 # - parameters for `idxFG`, `idxBG` and the interpolation as a step of `IterativeParameters`, or an algorithm of its own
 # - a plan and tests

@@ -17,7 +17,7 @@ function findNearestPatch(ffPosSF, FFPos, gradientSF, gradient)
 end
 
 function MultiPatchOperatorRegular(SFs::MultiMPIFile, freq; bgCorrection::Bool,
-                    denoiseWeight=0, gradient=zeros(0,0,0),
+                    gradient=zeros(0,0,0),
                     roundPatches = false, FFPos=zeros(0,0), FFPosSF=zeros(0,0),
 		    tfCorrection = true,
                     kargs...)

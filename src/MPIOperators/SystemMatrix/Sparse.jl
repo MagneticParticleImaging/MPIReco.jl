@@ -1,6 +1,3 @@
-export getSparseSF
-
-
 ##### Sparse getSF #########
 function getSF(bSF::MPIFile, frequencies, sparseTrafo::AbstractString; thresh = 0.0, redFactor = 0.1, kargs...)
 	return transformAndGetSparseSF(bSF, frequencies, sparseTrafo, thresh, redFactor; kargs...)
@@ -12,6 +9,10 @@ end
 #						if false, the number of non-zero entries is determined by a changing threshold
 function transformAndGetSparseSF(bSF::MPIFile,frequencies,sparseTrafo::String, thresh::Float64, redFactor::Float64; bgcorrection=false, bgCorrection=bgcorrection,
     loadasreal=false, compAna=nothing, combine=true, useCOM=false, depth=4, useDFFoV=false, kargs...)
+
+    if loadasreal && sparseTrafo == "FFT"
+      throw(ArgumentError("the coefficients of an FFT are complex, loadasreal needs a real transform such as DCT-IV"))
+    end
 
     if useDFFoV
       #z = findCenterOfDfFov(bSF;dispRes=false,combine=combine,useCOM=useCOM,depth=depth)
@@ -53,7 +54,8 @@ function transformAndGetSparseSF(bSF::MPIFile,frequencies,sparseTrafo::String, t
         buffer[:] = transpose(basisTrafo) * buffer
         # compression
         if thresh == 0.0
-            indices[k] = round.(Int32,reverse(sortperm(abs.(buffer)),dims=1)[1:NRed])
+            # the rows of a sparse matrix have to be in order
+            indices[k] = sort(partialsortperm(abs.(buffer), 1:NRed, rev = true))
         else
             max, = findmax(abs.(buffer))
             t = thresh*max
@@ -71,26 +73,15 @@ function transformAndGetSparseSF(bSF::MPIFile,frequencies,sparseTrafo::String, t
     return sparse, grid
 end
 
+# The sparse matrix with the coefficients `data[k]` at the rows `indices[k]` of column `k`. With `loadasreal`, each column gives
+# two, its real and its imaginary part, as in `converttoreal`.
 function loadsparsedata(f,data,indices,l,nPos,numCoeff,loadasreal::Bool)
-  N = nPos
-  M = l
-  S = ComplexF32[]
-  I = Int64[]
-  for k=1:l
-    append!(S, data[k])
-    append!(I, indices[k])
-  end
   if loadasreal
-    S = reshape(S,sum(numCoeff),1)
-    S = converttoreal(S)
-    M *= 2
-    I = vcat(I,I)
-    indptr = collect(0:l*2) .* [0;numCoeff;numCoeff] .+ 1
-  else
-    #indptr = collect(0:l) .* [0;numCoeff] .+ 1
-    indptr = cumsum([0;numCoeff]) .+ 1
+    data = [part.(column) for column in data for part in (real, imag)]
+    indices, numCoeff = repeat(indices, inner = 2), repeat(numCoeff, inner = 2)
   end
-  return SparseMatrixCSC(N,M,indptr,I[:],S[:])
+  indptr = cumsum([1; Int64.(numCoeff)])
+  return SparseMatrixCSC(nPos, length(data), indptr, Int64.(reduce(vcat, indices)), reduce(vcat, data))
 end
 
 # transforms selected frequencies, do compression end return sparse matrix for each contrast

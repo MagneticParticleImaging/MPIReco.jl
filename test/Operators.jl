@@ -41,4 +41,44 @@ MPIReco.RegularizedLeastSquares.kaczmarz_update!(A::RowScaledMatrix, x::Abstract
   @test !hasrowaccess(op, x)
   @test hasrowaccess(RowScaledMatrix(op), x)
   @test hasrowaccess(matrix, x) && hasrowaccess(transpose(matrix), x)
+
+  @testset "Temporal regularization" begin
+    L, idxFG, idxBG = 7, [1, 4, 7], [1, 3, 7]
+    S, background = randn(ComplexF32, 30, 5), randn(ComplexF32, 30, 2)
+    op = MPIReco.TemporalRegularizationOperator(S, background, L; idxFG, idxBG)
+    # The weights of linear interpolation: a row per frame, a column per frame of the unknown
+    hat(idx) = [max(0, l <= i ? (k == 1 ? Float32(l == i) : 1 - (i - l) / (i - idx[k-1])) :
+                                (k == length(idx) ? 0 : 1 - (l - i) / (idx[k+1] - i))) for l in 1:L, (k, i) in enumerate(idx)]
+    matrix = ComplexF32.(hcat(kron(hat(idxFG), S), kron(hat(idxBG), background)))
+    @test size(op) == size(matrix)
+    @test [rownorm²(op, k) for k in axes(op, 1)] ≈ vec(sum(abs2, matrix, dims = 2))
+    u = reshape(matrix * rand(ComplexF32, size(matrix, 2)), :, 1)
+    reco(S) = parent(reconstruct("LowLevel", u; S, solver = Kaczmarz, iterations = 20, penalties = L2(0.01f0)))
+    @test reco(op) ≈ reco(transpose(permutedims(matrix)))
+  end
+
+  @testset "System matrices of files" begin
+    bSF = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
+    freqs = filterFrequencies(bSF; SNRThresh = 5, minFreq = 80e3)
+
+    # One file in place of several
+    positions = (; FFPos = zeros(3, 1), FFPosSF = reshape(Float64.(vec(MPIReco.ffPos(bSF))), 3, 1), gradient = acqGradient(bSF)[:, :, 1, 1:1])
+    op = MultiPatchOperator(bSF, freqs, false; positions..., tfCorrection = false)
+    @test size(op, 1) == length(freqs)
+
+    # The real and the imaginary part as rows of their own
+    for kwargs in ((;), (; gridsize = [20, 16, 1]))
+      S, Sreal = (first(getSF(bSF, freqs, nothing, Kaczmarz; loadasreal, kwargs...)) for loadasreal in (false, true))
+      @test Sreal[1:2:end, :] == real.(S) && Sreal[2:2:end, :] == imag.(S)
+      @test hasrowaccess(Sreal, zeros(Float32, size(Sreal, 2)))
+    end
+    for thresholds in ((; redFactor = 0.1), (; thresh = 0.2))
+      S, Sreal = (first(getSF(bSF, freqs, "DCT-IV", Kaczmarz; loadasreal, thresholds...)) for loadasreal in (false, true))
+      @test Sreal[1:2:end, :] == real.(S) && Sreal[2:2:end, :] == imag.(S)
+    end
+    @test_throws "loadasreal" getSF(bSF, freqs, "FFT", Kaczmarz; loadasreal = true)
+
+    # Functions without an export
+    @test MPIReco.converttoreal === MPIReco.MPIOperators.converttoreal
+  end
 end

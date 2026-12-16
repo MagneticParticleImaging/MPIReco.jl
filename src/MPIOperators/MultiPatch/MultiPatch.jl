@@ -64,7 +64,7 @@ eltype(FFOp::MultiPatchOperator) = eltype(FFOp.S[1])
 eltype(FFOp::DenseMultiPatchOperator) = eltype(FFOp.S)
 
 function MultiPatchOperator(SF::MPIFile, freq, bgCorrection::Bool; kargs...)
-  return MultiPatchOperator(MultiMPIFile([SF]), freq, bgCorrection; kargs...)
+  return MultiPatchOperator(MultiMPIFile([SF]), freq; bgCorrection, kargs...)
 end
 
 MultiPatchOperator(SFs, meas, freq, bgCorr; kwargs...) = MultiPatchOperator(SFs, freq; kwargs..., bgCorrection = bgCorr)

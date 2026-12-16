@@ -142,6 +142,25 @@ end
     @test load(; frames = 1:1, neglectBGFrames = false) == all[:, :, 1:1]
   end
 
+  @testset "Real and imaginary parts" begin
+    # The image is real, so both forms have the same solution
+    for (plan, kwargs) in (("SinglePatch", (;)), ("SinglePatchSparse", (; sparseTrafo = "DCT-IV", redFactor = 0.3))),
+        weighting in (NoWeightingParameters(), WhiteningWeightingParameters(whiteningMeas = bSF))
+      reco(; kwargs2...) = parent(reconstruct(plan, b; params..., kwargs..., sf = bSF, SNRThresh = 5, minFreq = 80e3, weighting, kwargs2...))
+      fista = (; solver = FISTA, iterations = 50)
+      @test reco(; fista..., loadasreal = true) ≈ reco(; fista...) rtol = 1e-2
+      # Without constraints, both solvers reach the minimum of the same problem
+      tikhonov = (; loadasreal = true, penalties = L2(1f0), constraints = CustomConstraintParameters([]))
+      @test reco(; tikhonov..., solver = Kaczmarz, iterations = 500) ≈ reco(; tikhonov..., solver = CGNR, iterations = 500) rtol = 1e-2
+    end
+  end
+
+  @testset "Frequency selection" begin
+    select(freqIndices) = DirectSelectionFrequencyFilterParameters(; freqIndices)(IterativeReconstruction, bSF)
+    @test select([100, 101]) == [CartesianIndex(k, channel) for channel in 1:rxNumChannels(bSF) for k in (100, 101)]
+    @test select([CartesianIndex(100, 2)]) == [CartesianIndex(100, 2)]
+  end
+
   @testset "Period grouping" begin
     # The mean of every 65 periods, and the resulting 100 periods as one period
     file = MPIFile(joinpath(datadir, "measurements", "20211226_203850_HeadScanner", "1.mdf"))
