@@ -22,10 +22,10 @@
 
   c1 = reconstruct("SinglePatch", b; params...)
   @test Tomograms.dims(c1) == names
-  @test scanneraxes(c1, bSF, b) == values
+  @test sameaxes(scanneraxes(c1, bSF, b), values)
   # the image lies in the space of its calibration, on the calibration grid
   @test Tomograms.space(c1) == MPICalibration(uuid(bSF))
-  @test fov_center(geometry(c1)) ≈ 1000 .* calibFovCenter(bSF) && fov(geometry(c1)) ≈ 1000 .* calibFov(bSF)
+  @test fov_center(geometry(c1)) ≈ calibFovCenter(bSF) && fov(geometry(c1)) ≈ calibFov(bSF)
   exportImage(joinpath(imgdir, "Reconstruction1.png"), Array(c1[1,:,:,1,1]))
   @test compareImg("Reconstruction1.png")
 
@@ -39,7 +39,7 @@
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=[100,100,1], fov = calibFov(bSF))
   c3 = reconstruct("SinglePatch", b; params...)
   @test Tomograms.dims(c3) == names
-  @test scanneraxes(c3, bSF, b) == (values[1], -27.8u"mm":0.4u"mm":11.8u"mm", -11.8u"mm":0.4u"mm":27.8u"mm", values[4:5]...)
+  @test sameaxes(scanneraxes(c3, bSF, b), (values[1], -27.8u"mm":0.4u"mm":11.8u"mm", -11.8u"mm":0.4u"mm":27.8u"mm", values[4:5]...))
   exportImage(joinpath(imgdir, "Reconstruction3.png"), Array(c3[1,:,:,1,1]))
   @test compareImg("Reconstruction3.png")
 
@@ -49,7 +49,7 @@
   @test Tomograms.dims(c4) == names
   # the grid is centered at `center` in the calibration (y shifted by -10 mm, z at 0); the scanner
   # adds the focus field position
-  @test scanneraxes(c4, bSF, b) == (values[1], -27.6u"mm":0.8u"mm":11.6u"mm", -21.6u"mm":0.8u"mm":17.6u"mm", 0.0u"mm":1000.0u"mm":0.0u"mm", values[5])
+  @test sameaxes(scanneraxes(c4, bSF, b), (values[1], -27.6u"mm":0.8u"mm":11.6u"mm", -21.6u"mm":0.8u"mm":17.6u"mm", 0.0u"mm":1000.0u"mm":0.0u"mm", values[5]))
   exportImage(joinpath(imgdir, "Reconstruction4.png"), Array(c4[1,:,:,1,1]))
   @test compareImg("Reconstruction4.png")
 
@@ -59,7 +59,7 @@
   params[:sf] = MultiContrastFile([bSF,bSF])
   c5 = reconstruct("SinglePatch", b; params...)
   @test Tomograms.dims(c5) == names
-  @test scanneraxes(c5, bSF, b) == (1:2,values[2:end]...)
+  @test sameaxes(scanneraxes(c5, bSF, b), (1:2,values[2:end]...))
   exportImage(joinpath(imgdir, "Reconstruction5a.png"), Array(c5[1,:,:,1,1]))
   @test compareImg("Reconstruction5a.png")
   exportImage(joinpath(imgdir, "Reconstruction5b.png"), Array(c5[2,:,:,1,1]))
@@ -76,7 +76,7 @@
   r[:iterations] = 1
   c6 = reconstruction(r)
   @test Tomograms.dims(c6) == names
-  @test scanneraxes(c6, bSF, b) == values
+  @test sameaxes(scanneraxes(c6, bSF, b), values)
   exportImage(joinpath(imgdir, "Reconstruction6.png"), Array(c6[1,:,:,1,1]))
   @test compareImg("Reconstruction6.png")
   =#

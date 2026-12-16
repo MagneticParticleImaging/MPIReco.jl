@@ -21,7 +21,7 @@ using MPIReco
 
   c1 = reconstruct("MultiPatch", b; params...)
   @test Tomograms.dims(c1) == names
-  @test recoaxes(c1) == (1:1, -26.0u"mm":1.0u"mm":26.0u"mm", -26.75u"mm":1.0u"mm":26.25u"mm", 0.0u"mm":1.0u"mm":0.0u"mm", 0.0u"ms":0.6528u"ms":0.0u"ms")
+  @test sameaxes(recoaxes(c1), (1:1, -26.0u"mm":1.0u"mm":26.0u"mm", -26.75u"mm":1.0u"mm":26.25u"mm", 0.0u"mm":1.0u"mm":0.0u"mm", 0.0u"ms":0.6528u"ms":0.0u"ms"))
   im1 = reverse(c1[1,:,:,1,1]',dims=1)
   exportImage(joinpath(imgdir, "MultiGradient1.png"), im1)
   @test compareImg("MultiGradient1.png")
@@ -34,7 +34,7 @@ using MPIReco
   c2 = reconstruct("MultiPatch", b; params...)
   @test Tomograms.dims(c2) == names
   # TODO wo kommt dieser Floatingpoint Fehler rein? Lässt der sich vermeiden?
-  @test recoaxes(c2) == (1:1, -26.0u"mm":1.0u"mm":26.0u"mm", -26.500000000000004u"mm":1.0u"mm":30.499999999999996u"mm", 0.0u"mm":1.0u"mm":0.0u"mm", 0.0u"ms":0.6528u"ms":0.0u"ms")
+  @test sameaxes(recoaxes(c2), (1:1, -26.0u"mm":1.0u"mm":26.0u"mm", -26.500000000000004u"mm":1.0u"mm":30.499999999999996u"mm", 0.0u"mm":1.0u"mm":0.0u"mm", 0.0u"ms":0.6528u"ms":0.0u"ms"))
   im2 = reverse(c2[1,:,:,1,1]',dims=1)
   exportImage(joinpath(imgdir, "MultiGradient2.png"), im2)
   @test compareImg("MultiGradient2.png")

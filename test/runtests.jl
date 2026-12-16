@@ -11,12 +11,16 @@ using Tomograms
 using Dagger
 
 
-# The axes of a reconstruction as the tests state them: contrast indices, voxel positions in mm,
-# frame times in s
+# The axes of a reconstruction as the tests state them: contrast indices, voxel positions and
+# frame times with their units. `sameaxes` compares two of them.
 function recoaxes(img)
   g = geometry(img)
-  return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"mm" for d in 1:3)...,
+  return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"m" for d in 1:3)...,
           Tomograms.axis(img, :time) .* u"s")
+end
+
+sameaxes(a, b) = length(a) == length(b) && all(zip(a, b)) do (x, y)
+  length(x) == length(y) && all(isapprox.(x, y; atol = 1e-9 * oneunit(eltype(y))))
 end
 
 # The axes of a reconstruction with one patch placed in the scanner of the measurement `meas`: its
@@ -24,7 +28,7 @@ end
 function scanneraxes(img, sf, meas)
   t = transform_between(Tomograms.space(img), MPIScanner(), sf, meas)
   g = transform_geometry(geometry(img), t)
-  return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"mm" for d in 1:3)...,
+  return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"m" for d in 1:3)...,
           Tomograms.axis(img, :time) .* u"s")
 end
 

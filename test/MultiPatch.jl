@@ -27,7 +27,7 @@ using MPIReco
   params[:solver] = Kaczmarz
   c1 = reconstruct("MultiPatch", b; params...)
   @test Tomograms.dims(c1) == names
-  @test recoaxes(c1) == values1
+  @test sameaxes(recoaxes(c1), values1)
   exportImage(joinpath(imgdir, "MultiPatch1.png"), Array(c1[1,:,:,1,1]))
   @test compareImg("MultiPatch1.png")
 
@@ -36,7 +36,7 @@ using MPIReco
   c2 = reconstruct("MultiPatch", b; params...)
   params[:roundPatches] = false
   @test Tomograms.dims(c2) == names
-  @test recoaxes(c2) == values1
+  @test sameaxes(recoaxes(c2), values1)
   exportImage(joinpath(imgdir, "MultiPatch2.png"), Array(c2[1,:,:,1,1]))
   @test compareImg("MultiPatch2.png") skip=true
   
@@ -46,7 +46,7 @@ using MPIReco
   params[:sf] = bSFs
   c3 = reconstruct("MultiPatch", b; params...)
   @test Tomograms.dims(c3) == names
-  @test recoaxes(c3) == values2
+  @test sameaxes(recoaxes(c3), values2)
   exportImage(joinpath(imgdir, "MultiPatch3.png"), Array(c3[1,:,:,1,1]))
   @test compareImg("MultiPatch3.png")
   
@@ -70,7 +70,7 @@ using MPIReco
   params[:ffPosSF] = ffPos
   c4 = reconstruct("MultiPatch", b; params...)
   @test Tomograms.dims(c4) == names
-  @test recoaxes(c4) == values2
+  @test sameaxes(recoaxes(c4), values2)
   exportImage(joinpath(imgdir, "MultiPatch4.png"), Array(c4[1,:,:,1,1]))
   @test compareImg("MultiPatch4.png")
   # TODO the last test shows odd results

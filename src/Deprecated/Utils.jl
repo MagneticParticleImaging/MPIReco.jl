@@ -181,13 +181,13 @@ end
     recoImage(c, pixspacing, offset, dt, meta)
 
 The image of a reconstruction: the data `c` with the dimensions (contrast, x, y, z, time) as a
-`Tomogram` on a grid in `MPIScanner` coordinates (mm) with the spacing `pixspacing` and the first
+`Tomogram` on a grid in `MPIScanner` coordinates (meters) with the spacing `pixspacing` and the first
 voxel center `offset` (lengths with a unit), frames `dt` apart (a time with a unit), and the
 metadata `meta`. Reconstructions that combine patches by their focus field positions use it.
 """
 function recoImage(c::AbstractArray{T,5}, pixspacing, offset, dt, meta) where {T}
   # an axis with one voxel and no extent (a 2D grid) keeps the spacing 0
-  g = GridGeometry(size(c)[2:4]; spacing=Tuple(ustrip.(u"mm", pixspacing)), origin=Tuple(ustrip.(u"mm", offset)),
+  g = GridGeometry(size(c)[2:4]; spacing=Tuple(ustrip.(u"m", pixspacing)), origin=Tuple(ustrip.(u"m", offset)),
                    space=MPIScanner())
   axes = (contrast=Base.OneTo(size(c, 1)), x=GridAxis(1), y=GridAxis(2), z=GridAxis(3),
           time=NumericAxis(range(0.0, step=Float64(ustrip(u"s", dt)), length=size(c, 5)); unit="s"))

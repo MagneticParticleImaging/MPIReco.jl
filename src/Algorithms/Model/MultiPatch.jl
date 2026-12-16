@@ -108,9 +108,9 @@ function (params::MultiPatchParameters)(::Type{<:AbstractMPIRecoAlgorithm}, freq
   return ImagingModel(op; grid = scannergrid(op.grid, params.sf, patches), frequencies = freqs)
 end
 
-# The grid of the operator in the scanner in mm. The voxels of a system matrix scale with the gradient.
+# The grid of the operator in the scanner in meters. The voxels of a system matrix scale with the gradient.
 function scannergrid(grid::RegularGridPositions, sf::MPIFile, patches::PatchGeometry)
-  spacing_ = 1000 .* voxelSize(sf) .* gradientRatio(sf, patches.gradients)
-  origin = 1000 .* (fieldOfViewCenter(grid) .- 0.5 .* fieldOfView(grid) .+ 0.5 .* spacing(grid))
+  spacing_ = voxelSize(sf) .* gradientRatio(sf, patches.gradients)
+  origin = fieldOfViewCenter(grid) .- 0.5 .* fieldOfView(grid) .+ 0.5 .* spacing(grid)
   return GridGeometry(Tuple(shape(grid)); spacing = Tuple(spacing_), origin = Tuple(origin), space = MPIScanner())
 end

@@ -55,8 +55,8 @@ function reconstructionMultiPatch(bSF, bMeas::MPIFile, freq;
 
   # calculate axis
   shp = size(c)
-  pixspacing = (voxelsize ./ sfGradient(bMeas,3) .* sfGradient(bSF,3)) * 1000u"mm"
-  offset = (fieldOfViewCenter(FFOp.grid) .- 0.5.*fieldOfView(FFOp.grid) .+ 0.5.*spacing(FFOp.grid)) * 1000u"mm"
+  pixspacing = (voxelsize ./ sfGradient(bMeas,3) .* sfGradient(bSF,3)) * 1u"m"
+  offset = (fieldOfViewCenter(FFOp.grid) .- 0.5.*fieldOfView(FFOp.grid) .+ 0.5.*spacing(FFOp.grid)) * 1u"m"
 
   # TODO does this provide the correct value in the multi-patch case?
   dtframes = acqNumAverages(bMeas)*dfCycle(bMeas)*numAverages*1u"s"
