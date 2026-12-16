@@ -26,6 +26,21 @@
     @test !isnothing(algo.weights)
   end
 
+  @testset "Order of solver options" begin
+    bSF = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
+    b = MPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"))
+    plan = MPIRecoPlan("SinglePatch"; sf = bSF, SNRThresh = 5, minFreq = 80e3, frames = 1:1, penalties = L2(0.1f0))
+    function reco(options...)
+      foreach(option -> setAll!(plan, option...), options)
+      return parent(reconstruct(build(plan), b))
+    end
+    options = [:solver => CGNR, :iterations => 4, :relTol => 0.5f0]
+    expected = reco(options...)
+    @test expected == reco(reverse(options)...)
+    # The option has an effect
+    @test expected != reco(:relTol => 1f-6)
+  end
+
   @testset "Storing Penalties and Constraints" begin
     function storeload(plan)
       io = IOBuffer()
