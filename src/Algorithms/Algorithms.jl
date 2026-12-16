@@ -24,5 +24,7 @@ include("BackgroundEstimation.jl")
 include("Solver/Solver.jl")
 include("Iterative.jl")
 include("TwoStep.jl")
+# TODO: unfinished, see the notes in the file
+#include("TemporalRegularization.jl")
 include("Plans.jl")
 include("Serialization.jl")
