@@ -22,13 +22,6 @@ function MPIReco.reconstruct(name::AbstractString, data::MPIFiles.DMPIFile, cach
   reconstruct(build(plan), data)
 end
 
-function distribute_plan(plan, worker)
-  params = RecoPlan(DaggerReconstructionParameter; worker = worker, algo = plan)
-  distr_algo = RecoPlan(DaggerReconstructionAlgorithm; parameter = params)
-  return distr_algo
-end
-
-
 function MPIReco.reconstruct(algo::AbstractMPIRecoAlgorithm, data::MPIFiles.DMPIFile)
   if myid() != MPIFiles.worker(data)
     @warn "Distributed MPIFile and algorithm exist on different workers. Data has to be transfered over the network"

@@ -1,10 +1,9 @@
-export getSF, SVD, tikhonovLU, setlambda
+export getSF, SVD
 
 include("Storage.jl")
 include("Extrapolation.jl")
 include("Dense.jl")
 include("Sparse.jl")
-include("Recovery.jl")
 include("Center.jl")
 include("Wrapper.jl")
 

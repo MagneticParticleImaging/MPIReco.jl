@@ -44,7 +44,6 @@ for op in [:filepath, :version, :uuid, :time, :studyName, :studyNumber, :studyUu
   @eval MPIFiles.$op(f::MultiContrastFile) = MPIFiles.$op(f.files[1])
 end
 
-measPath(bs::MultiContrastFile) = [measPath(b) for b in bs]
 gridSize(bs::MultiContrastFile) = [gridSize(b) for b in bs]
 calibSize(bs::MultiContrastFile) = [calibSize(b) for b in bs]
 gridSizeCommon(bs::MultiContrastFile) = gridSize(bs[1])
@@ -56,7 +55,6 @@ end
 
 
 ### deprecated ###
-measPath(bs::Vector{T}) where {T<:MPIFile} = [measPath(b) for b in bs]
 gridSize(bs::Vector{T}) where {T<:MPIFile} = [gridSize(b) for b in bs]
 calibSize(bs::Vector{T}) where {T<:MPIFile} = [calibSize(b) for b in bs]
 gridSizeCommon(bs::Vector{T}) where {T<:MPIFile} = gridSize(bs[1])

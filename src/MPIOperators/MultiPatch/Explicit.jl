@@ -66,12 +66,6 @@ function MultiPatchOperatorExpliciteMapping(SFs::MultiMPIFile, freq; bgCorrectio
     push!(grids, RegularGridPositions(calibsizeTmp,calibfovTmp,SFGridCenter[:,idx].-diffFFPos))
   end
 
-  #if SMextrapolation != nothing
-  #  for k=1:numPatches
-  #    S[k],grids[k] = extrapolateSM(S[k],grids[k],SMextrapolation)
-  #  end
-  #end
-
   # We now know all the subgrids for each patch, if the corresponding system matrix would be taken as is
   # and if a possible focus field missmatch has been taken into account (by changing the center)
   @debug "Calculate Reconstruction Grid"
@@ -94,9 +88,6 @@ function MultiPatchOperatorExpliciteMapping(SFs::MultiMPIFile, freq; bgCorrectio
 
   # Within the next loop we will refine our grid since we now know our reconstruction grid
   for k=1:numPatches
-    #idx = mapping[k]
-    #SF = SFs[idx]
-
     issubgrid = isSubgrid(recoGrid,grids[k])
     if !issubgrid
       grids[k] = deriveSubgrid(recoGrid, grids[k])

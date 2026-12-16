@@ -9,7 +9,6 @@ patches. [`AbstractMPIOperator`](@ref) describes the functions of an operator.
 module MPIOperators
 
 using Adapt
-using FFTW
 using LinearAlgebra
 using LinearOperatorCollection
 using MPIFiles
@@ -17,11 +16,10 @@ using ProgressMeter
 using RegularizedLeastSquares
 using RegularizedLeastSquares.LinearOperators
 using SparseArrays
-using Statistics
 import Base: eltype, getindex, iterate, length, size
-import LinearAlgebra: ldiv!, \, mul!
+import LinearAlgebra: mul!
 import MPIFiles: calibFov, calibSize, filterFrequencies
-import RegularizedLeastSquares: dot_with_matrix_row, initkaczmarz, kaczmarz_update!
+import RegularizedLeastSquares: dot_with_matrix_row, kaczmarz_update!
 
 const shape = MPIFiles.shape
 
@@ -29,6 +27,7 @@ include("Files.jl")
 include("MultiContrast.jl")
 include("Operators.jl")
 include("RowEnergy.jl")
+include("Background.jl")
 include("SystemMatrix/SystemMatrix.jl")
 include("MultiPatch/MultiPatch.jl")
 include("TemporalRegularization.jl")

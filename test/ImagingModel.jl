@@ -147,7 +147,7 @@ end
     for (plan, kwargs) in (("SinglePatch", (;)), ("SinglePatchSparse", (; sparseTrafo = "DCT-IV", redFactor = 0.3))),
         weighting in (NoWeightingParameters(), WhiteningWeightingParameters(whiteningMeas = bSF))
       reco(; kwargs2...) = parent(reconstruct(plan, b; params..., kwargs..., sf = bSF, SNRThresh = 5, minFreq = 80e3, weighting, kwargs2...))
-      fista = (; solver = FISTA, iterations = 50)
+      fista = (; solver = FISTA, iterations = 2000, penalties = L2(1f0))
       @test reco(; fista..., loadasreal = true) ≈ reco(; fista...) rtol = 1e-2
       # Without constraints, both solvers reach the minimum of the same problem
       tikhonov = (; loadasreal = true, penalties = L2(1f0), constraints = CustomConstraintParameters([]))

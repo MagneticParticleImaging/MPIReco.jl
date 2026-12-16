@@ -46,40 +46,24 @@ iterations = 20
 beta = 1.0*5.0.^(-8)
 dictSize = 10
 
-# Put all parameters into a dictionary
-params = Dict{Symbol,Any}(
-  :frames => frames,
-  :bgFrames => bgFrames,
-  :bgCorrectionInternal => true,
-  :λ => λ,
-  :recChannels => recChannels,
-  :iterations => iterations,
-  :minFreq => minFreq,
-  :maxFreq => maxFreq,
-  :SNRThresh => -1,
-  :enforceReal => true,
-  :enforcePositive => true,
-  :spectralLeakageCorrection =>false
- )
+# Parameters of all reconstructions
+params = (; sf = fSF, frames = [frames], recChannels, minFreq, maxFreq, SNRThresh = -1, iterations, penalties = L2(Float32(λ)))
 
 ############################
 ## Perform reconstruction ##
 ############################
 
 @info "Reconstruction with static BG correction"
-paramsStatic = deepcopy(params)
-cStaticCorr = reconstruction(fSF,f; paramsStatic...).data.data
+cStaticCorr = reconstruct("SinglePatch", f; params..., calibBGCorrection = true,
+                          measBGCorrection = SimpleExternalBackgroundCorrectionParameters(; emptyMeas = f, bgFrames))
 
 @info "Reconstruction with linear interpolated BG correction"
-paramsInterp = deepcopy(params)
-paramsInterp[:bgFramesPost] = 201:205
-cDynCorr = reconstruction(fSF,f; paramsInterp...).data.data
+cDynCorr = reconstruct("SinglePatch", f; params..., calibBGCorrection = true,
+                       measBGCorrection = LinearInterpolatedExternalBackgroundCorrectionParameters(; emptyMeas = f, bgFrames, bgFramesPost = 201:205))
 
 @info "Reconstruction with joint estimation of BG and particle distribution"
-paramsJoint = deepcopy(params)
-paramsJoint[:bgDictSize] = dictSize
-paramsJoint[:beta] = beta
-cBGEst = reconstruction(fSF,f; paramsJoint...).data.data
+loader = AbstractBGDictLoader[SystemMatrixBGDictLoader(; file = fSF)]
+cBGEst = reconstruct("SinglePatchBGEstimation", f; params..., calibBGCorrection = true, loader, dictSize, β = Float32(beta))
 
 ###########################
 ## Visualize the results ##

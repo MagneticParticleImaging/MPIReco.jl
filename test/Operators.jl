@@ -79,6 +79,43 @@ MPIReco.RegularizedLeastSquares.kaczmarz_update!(A::RowScaledMatrix, x::Abstract
     @test_throws "loadasreal" getSF(bSF, freqs, "FFT", Kaczmarz; loadasreal = true)
 
     # Functions without an export
+    @test MPIReco.voxelVolume(bSF) ≈ 1000 * prod(calibFov(bSF)) / prod(calibSize(bSF))
     @test MPIReco.converttoreal === MPIReco.MPIOperators.converttoreal
+  end
+
+  @testset "Scripts without a plan" begin
+    bSF = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
+    files = joinpath.(datadir, "measurements", "20211226_203916_MultiPatch", ["1.mdf", "2.mdf", "3.mdf", "4.mdf"])
+    freqs = filterFrequencies(bSF; SNRThresh = 5, minFreq = 80e3)
+
+    # One patch
+    b = MPIFile(files[1])
+    S, grid = getSF(bSF, freqs, nothing, Kaczmarz)
+    u = getMeasurementsFD(b; frequencies = freqs, frames = 1:1, spectralLeakageCorrection = true)
+    c = reconstruct("SinglePatch", b; sf = bSF, SNRThresh = 5, minFreq = 80e3, frames = 1:1, spectralLeakageCorrection = true,
+                    iterations = 3, penalties = L2(0.1f0))
+    data = MPIReco.gridresult(parent(reconstruct("LowLevel", u; S, iterations = 3, penalties = L2(0.1f0), solver = Kaczmarz)), grid, bSF)
+    image = initImage(bSF, b, 1, 1, grid)
+    image .= data
+    @test parent(image) ≈ parent(c)
+    @test Tomograms.dims(image) == Tomograms.dims(c)
+    @test geometry(image) == geometry(c)
+    @test MPIReco.calculateSNR(parent(image)[1, :, :, 1, 1]) > 1
+    @test_nowarn consistenceCheck(bSF, b)
+
+    # The operator of several patches from the positions in the measurement
+    bs = MultiMPIFile(files)
+    op = MPIReco.MultiPatchOperatorHighLevel(bSF, bs, freqs, false; tfCorrection = false)
+    algo = build(MPIRecoPlan("MultiPatch"; sf = MultiMPIFile([bSF]), SNRThresh = 5, minFreq = 80e3, frames = 1:1, tfCorrection = false))
+    reconstruct(algo, bs)
+    x = rand(ComplexF32, size(op, 2))
+    @test size(op, 1) == 4 * length(freqs)
+    @test op * x ≈ algo.model.operator * x
+
+    # The vectors of the background
+    dictionary = MPIReco.getBackgroundDictionary(bSF, b, freqs, 3)
+    loaded = BGDictParameter(; loader = [SystemMatrixBGDictLoader(; file = bSF)], dictSize = 3)(IterativeReconstruction, freqs)
+    @test size(dictionary) == (length(freqs), 3)
+    @test abs.(dictionary' * loaded) ≈ Diagonal([norm(dictionary[:, k]) * norm(loaded[:, k]) for k in 1:3]) rtol = 1e-3
   end
 end

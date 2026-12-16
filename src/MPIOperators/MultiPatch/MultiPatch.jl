@@ -163,7 +163,6 @@ function RegularizedLeastSquares.normalize(norm::SystemMatrixBasedNormalization,
     trace *= op.nPatches #*prod(Op.PixelSizeSF)/prod(Op.PixelSizeC)
   else
     trace = sum([RegularizedLeastSquares.normalize(norm, S, b)*size(S, 2) for S in op.S])
-    #trace *= prod(Op.PixelSizeSF)/prod(Op.PixelSizeC)
     trace/=size(op, 2)
   end
   return trace
@@ -181,12 +180,10 @@ function calculateTraceOfNormalMatrix(Op::MultiPatchOperator, weights)
     trace *= Op.nPatches #*prod(Op.PixelSizeSF)/prod(Op.PixelSizeC)
   else
     trace = sum([calculateTraceOfNormalMatrix(S,weights) for S in Op.S])
-    #trace *= prod(Op.PixelSizeSF)/prod(Op.PixelSizeC)
   end
   return trace
 end
 
-setlambda(::MultiPatchOperator, ::Any) = nothing
 
 function dot_with_matrix_row(Op::MultiPatchOperator, x::AbstractArray{T}, k::Integer) where T
   p = Op.RowToPatch[k]
@@ -238,4 +235,5 @@ function RegularizedLeastSquares.rownorm²(op::MultiPatchOperator, row::Int64)
 end
 
 include("Regular.jl")
+include("HighLevel.jl")
 include("Explicit.jl")

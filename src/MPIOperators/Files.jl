@@ -4,8 +4,6 @@ export squeeze
 squeeze(A) = dropdims(A, dims=tuple(findall(([size(A)...].==1))...))
 
 numReceivers(b) = rxNumChannels(b)
-measPath(b::BrukerFile) = b.path
-measPath(b::MDFFile) = b.filename
 gridSize(b::MPIFile) = squeeze(calibSize(b))
 gridSizeCommon(bs::MPIFile) = gridSize(bs)
 fov(b::MPIFile) = calibFov(b)
@@ -21,6 +19,8 @@ function ffPos(b::Vector{T}; alpha=[0,0,0]) where {T<:BrukerFile} # this seems t
 end
 voxelSize(b::MPIFile) = fov(b) ./ gridSize(b)
 voxelSize(bSF::MultiMPIFile) = voxelSize(bSF[1])
+# in liters
+voxelVolume(b::MPIFile) = prod(voxelSize(b)) * 1000
 sfGradient(bSF::MultiMPIFile,dim) = sfGradient(bSF[1],dim)
 dfFov(b) = squeeze(acqFov(b))
 MPIFiles.rxNumSamplingPoints(f::Vector{<:MPIFile}) = rxNumSamplingPoints(f[1])

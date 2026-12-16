@@ -141,11 +141,6 @@ function findPeaks(data; stdTh=1.5, minBinDist=0, minBin=1)
     lst = minimum( [findlast( data[1:end-1].>data[2:end] ), floor(Int32, length(data)-minBin+1)] ) # last entry of data never used
     data = data[frst:lst]
 
-    # detrending
-    #x = 1:length(data)
-    #linPar = [x ones(x)]\data
-    #data = data - (linPar[1]*x+linPar[2])
-
     # mean,std
     mu = mean(data)
     sigma = std(data)

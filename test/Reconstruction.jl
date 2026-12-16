@@ -64,22 +64,6 @@
   @test compareImg("Reconstruction5a.png")
   exportImage(joinpath(imgdir, "Reconstruction5b.png"), Array(c5[2,:,:,1,1]))
   @test compareImg("Reconstruction5b.png")
-#=
-  # dict based reco
-  r = defaultRecoParams()
-  r[:measPath] = filepath(b)
-  r[:SFPath] = filepath(bSF)
-  r[:frames] =  1
-  r[:minFreq] = 80e3
-  r[:SNRThresh] = 4
-  r[:lambd] = 0.001
-  r[:iterations] = 1
-  c6 = reconstruction(r)
-  @test Tomograms.dims(c6) == names
-  @test sameaxes(scanneraxes(c6, bSF, b), values)
-  exportImage(joinpath(imgdir, "Reconstruction6.png"), Array(c6[1,:,:,1,1]))
-  @test compareImg("Reconstruction6.png")
-  =#
 
   params[:sf] = bSF
   params[:penalties] = [L2(0.1f0)]
@@ -150,7 +134,7 @@
   @test isapprox(parent(c11a), parent(c11b))
 
   freq_components = map(f -> f[1], freqs)
-  custom_freqs = vec([CartesianIndex{2}(i, j) for i in freq_components, j in rxNumChannels(bSF)])
+  custom_freqs = vec([CartesianIndex{2}(i, j) for i in freq_components, j in 1:rxNumChannels(bSF)])
   c11c = reconstruct("SinglePatch", b; params..., freqFilter = DirectSelectionFrequencyFilterParameters(freqIndices = custom_freqs))
   c11d = reconstruct("SinglePatch", b; params..., freqFilter = DirectSelectionFrequencyFilterParameters(freqIndices = freq_components))
   @test isapprox(parent(c11c), parent(c11d))

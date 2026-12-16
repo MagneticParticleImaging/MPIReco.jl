@@ -95,8 +95,6 @@ function calculateTraceOfNormalMatrix(Op::TemporalRegularizationOperator, weight
   return calculateTraceOfNormalMatrix(Op.S, weights)
 end
 
-setlambda(::TemporalRegularizationOperator, ::Any) = nothing
-
 getSubIdxRows(k,M) = mod1(k,M), (k-1)÷M+1
 
 function RegularizedLeastSquares.dot_with_matrix_row(Op::TemporalRegularizationOperator, 

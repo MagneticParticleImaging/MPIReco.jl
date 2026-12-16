@@ -71,7 +71,6 @@ arrayTypes = areTypesDefined ? arrayTypes : []
     include("ImagingModel.jl")
     include("Caching.jl")
     include("RecoPlan.jl")
-    #include("LoadSaveMDF.jl")
     include("Reconstruction.jl") # FussedLasso causes segfault atm
     include("Solvers.jl")
     include("TwoStep.jl")
@@ -88,7 +87,6 @@ arrayTypes = areTypesDefined ? arrayTypes : []
     include("LowLevel.jl")
     include("Callbacks.jl")
     include("SMCenter.jl")
-    #include("SMRecovery.jl") # will be moved to SMTools
   else
     include("ReconstructionGPU.jl")
   end

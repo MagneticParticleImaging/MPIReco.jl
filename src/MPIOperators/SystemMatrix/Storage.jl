@@ -15,5 +15,3 @@ prepareSF(solver, SF::AbstractSparseArray, grid) = sparse(transpose(SF)), grid
 prepareNormalSF(solver::AbstractLinearSolver, SF) = prepareNormalSF(typeof(solver), SF)
 prepareNormalSF(solver::Type{<:RegularizedLeastSquares.AbstractLinearSolver}, SF) = nothing
 prepareNormalSF(solver::Union{Type{FISTA}, Type{OptISTA}, Type{POGM}, Type{CGNR}, Type{ADMM}, Type{SplitBregman}}, SF) = LinearOperatorCollection.normalOperator(SF)
-
-setlambda(S::AbstractMatrix, λ) = nothing

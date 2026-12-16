@@ -49,7 +49,6 @@ function getSF(bSF::MPIFile, frequencies; returnasmatrix = true, procno::Integer
                       numPeriodGrouping=numPeriodGrouping; kargs...)
 
   if deadPixels != nothing
-    #repairDeadPixels(S,gridsize,deadPixels)
     @info "Repairing deadPixels..."
     S = repairSM(S,RegularGridPositions(calibSize(bSF),calibFov(bSF),calibFovCenter(bSF)),deadPixels)
   end
@@ -62,7 +61,6 @@ function getSF(bSF::MPIFile, frequencies; returnasmatrix = true, procno::Integer
     target = RegularGridPositions(gridsize,fov,center)
 
     if any(fov .> calibFov(bSF))
-      #round.(Int,(fov .- origin.fov).*(origin.shape./(2 .* origin.fov)))
       if gridsize == collect(calibSize(bSF))
         gridsize_new = round.(Int, fov .* origin.shape ./ (2 * origin.fov),RoundNearestTiesUp) * 2
         @info "You selected a customized (bigger) FOV, without selecting a bigger grid. Thus, an Extrapolation to
@@ -71,7 +69,6 @@ to roughly keep the original gridpoint-size, define the key-word gridsize = $gri
 alongside to your FOV-selection."
       end
       S,origin = extrapolateSM(S,origin,fov)
-      # alternativ ginge direkt: extrapolateSM(SM, grid, fov)
     end
 
     @debug "Perform SF Interpolation..."

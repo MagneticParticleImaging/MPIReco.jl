@@ -15,8 +15,6 @@ function transformAndGetSparseSF(bSF::MPIFile,frequencies,sparseTrafo::String, t
     end
 
     if useDFFoV
-      #z = findCenterOfDfFov(bSF;dispRes=false,combine=combine,useCOM=useCOM,depth=depth)
-
       dfFovSize=dfFov(bSF)
       fovSize=calibFov(bSF)
       gridSF=calibSize(bSF)
@@ -63,7 +61,6 @@ function transformAndGetSparseSF(bSF::MPIFile,frequencies,sparseTrafo::String, t
         end
         numCoeff[k] = length(indices[k])
         data[k] = buffer[indices[k]]
-        #calcSigmaStep(compAna,buffer,indices[k],k)
     end
 
     @info "compression factor = $(sum(numCoeff)/(N*l)) numCoeff = $(sum(numCoeff)/(l))" 
