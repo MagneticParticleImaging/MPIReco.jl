@@ -69,6 +69,7 @@ arrayTypes = areTypesDefined ? arrayTypes : []
     include("Reconstruction.jl") # FussedLasso causes segfault atm
     include("Solvers.jl")
     include("TwoStep.jl")
+    include("BGEstimation.jl")
     include("Cartesian.jl")
     if !Sys.iswindows()
      include("MotionCompensation.jl")
