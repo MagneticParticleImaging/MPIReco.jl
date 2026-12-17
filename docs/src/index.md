@@ -1,57 +1,93 @@
 # MPIReco.jl
 
-*Julia package for the reconstruction of magnetic particle imaging (MPI) data*
+*Reconstructs images from magnetic particle imaging (MPI) data.*
 
-## Introduction
+Magnetic particle imaging measures the signal of magnetic nanoparticles, the tracer, in changing
+magnetic fields. MPIReco computes images of the particle concentration from these measurements. The
+reconstruction uses a system matrix, which describes the signal of particles at each position of the
+image and is usually measured in a calibration.
+[MPIFiles.jl](https://github.com/MagneticParticleImaging/MPIFiles.jl) reads the files of the
+measurement and the calibration, and the result is a `Tomogram` of
+[Tomograms.jl](https://github.com/JuliaImageRecon/Tomograms.jl), which stores the image together
+with its grid.
 
-This project provides algorithms and utility functions for the reconstruction of MPI data. The project
-is implemented in the programming language Julia and its algorithms use the interface provided by the [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl) package.
+The reconstructions are stored as plans of
+[AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl)
+and are called by name:
 
-`MPIReco` contains algorithms for a variety of system matrix based reconstructions:
+```julia
+using MPIReco
 
-* Single-Patch Reconstruction
-* [Multi-Patch Reconstruction](@ref) for data that has been acquired
-  using a focus field sequence
-* [Multi-Contrast Reconstruction](@ref) for reconstructions using multiple system matrices
-* [Matrix-Compression Techniques](@ref)
+measurement = MPIFile("measurement.mdf")
+calibration = MPIFile("calibration.mdf")
+x = reconstruct("SinglePatch", measurement; sf=calibration, SNRThresh=2, minFreq=80e3,
+                iterations=3, penalties=L2(0.1f0))
+```
 
-Furthermore, the existing algorithms can easily be adapted with new data processing steps and newly created algorithms can be seamlessly integrated into MPIRecos reconstruction interface.
+## Features
 
-Key features are
-
-* Frequency filtering for memory efficient reconstruction. Only frequencies used
-  during reconstructions are loaded into memory.
-* Different solvers provided by the package [RegularizedLeastSquares.jl](https://github.com/tknopp/RegularizedLeastSquares.jl), and penalties and constraints that are stated with [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl)
-* High-level and low-level reconstruction interfaces provide maximum flexibility for
-  the user
-* Flexible algorithm definition and parametrization with [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl) and the possibilty to define and include custom reconstruction algorithms
-* Spectral leakage correction (implemented in
-  [MPIFiles.jl](https://github.com/MagneticParticleImaging/MPIFiles.jl))
-* Vendor agnostic GPU acceleration
+- **Single-patch and multi-patch reconstruction**: measurements of one field of view, and
+  measurements in which focus fields move the field of view to several positions.
+- **Multi-contrast reconstruction**: one image per tracer, from a system matrix for each.
+- **Selection of frequency components**: only the components that are used are read into memory.
+- **Compressed system matrices**: sparse matrices of the largest coefficients of a transform.
+- **Solvers and penalties**: the solvers of
+  [RegularizedLeastSquares.jl](https://github.com/JuliaImageRecon/RegularizedLeastSquares.jl), such as
+  Kaczmarz, CGNR, FISTA and ADMM, with penalties such as total variation, and a hands-free method
+  that chooses the penalty and the iterations.
+- **Corrections**: background subtraction, joint estimation of the background, weighting by the
+  noise, and periodic motion.
+- **CPU and GPU**: the solvers run on the CPU and on GPUs.
+- **Custom components**: every step of a reconstruction can be replaced by a custom one.
 
 ## Installation
 
-Start julia and open the package mode by entering `]`. Then enter
-```julia
+Enter the package mode of Julia with `]` and add the package:
+
+```
 add MPIReco
 ```
-This will install the packages `MPIReco.jl` and all its dependencies. In particular
-this will install the core dependencies [MPIFiles](https://github.com/MagneticParticleImaging/MPIFiles.jl.git), [RegularizedLeastSquares](https://github.com/tknopp/RegularizedLeastSquares.jl.git) and [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl).
 
-## License / Terms of Usage
+## Where to go next
 
-The source code of this project is licensed under the MIT license. This implies that
-you are free to use, share, and adapt it. However, please give appropriate credit
-by citing the project.
+- [Getting Started](@ref) reconstructs a measurement step by step.
+- Each tutorial reconstructs one kind of data: a [single patch](@ref "Single-Patch Reconstruction"),
+  [several patches](@ref "Multi-Patch Reconstruction"),
+  [several tracers](@ref "Multi-Contrast Reconstruction"), data with a
+  [compressed system matrix](@ref "Compressed System Matrices") and an object in
+  [periodic motion](@ref "Periodic Motion").
+- The how-to guides show how to solve single tasks:
+  - [select frequency components](@ref "Select Frequency Components"),
+    [correct the background](@ref "Correct the Background") and
+    [average or group periods](@ref "Average and Group Periods");
+  - [configure reconstructions with plans](@ref "Configure a Reconstruction with Plans"), choose the
+    [image grid](@ref "Choose the Image Grid"), the [solver](@ref "Choose a Solver"), the
+    [penalties and constraints](@ref "Use Penalties and Constraints") and the
+    [weights](@ref "Weight the Frequency Components");
+  - reconstruct [hands-free](@ref "Reconstruct Hands-Free"),
+    [in two steps](@ref "Reconstruct in Two Steps") or
+    [from arrays](@ref "Reconstruct from Arrays");
+  - use [callbacks](@ref "Observe a Reconstruction with Callbacks"),
+    [caches](@ref "Cache Intermediate Results"), a [GPU](@ref "Run a Reconstruction on the GPU") or
+    [another computer](@ref "Distribute a Reconstruction");
+  - add custom [parameters](@ref "Add Parameters of Your Own"),
+    [imaging models](@ref "Add an Imaging Model"),
+    [algorithms](@ref "Add a Reconstruction Algorithm") and
+    [plans](@ref "Provide Plans in a Package").
+- The explanation pages describe the [architecture](@ref "Package Architecture"),
+  [what an MPI scanner measures](@ref "What an MPI Scanner Measures"),
+  [system matrices](@ref "System Matrices and Calibration"),
+  [reconstruction as an inverse problem](@ref "Reconstruction as an Inverse Problem") and the
+  [imaging operators](@ref "Imaging Operators").
+- The reference lists the [parameters](reference/parameters.md) of all plans and documents the
+  [algorithms and plans](reference/plans.md), the [preprocessing](reference/preprocessing.md), the
+  [imaging models](reference/models.md), the [solvers and weights](reference/solvers.md), the
+  [operators](reference/operators.md) and the [iterative problem](reference/iterative.md).
 
-## Contact
+## Citing MPIReco
 
-If you have problems using the software, find mistakes, or have general questions please use
-the [issue tracker](https://github.com/MagneticParticleImaging/MPIReco.jl/issues) to contact us.
+T. Knopp, P. Szwargulski, F. Griese, M. Grosser, M. Boberg, M. Möddel, "MPIReco.jl: Julia Package
+for Image Reconstruction in MPI", International Journal on Magnetic Particle Imaging 5(1), 2019.
 
-## Contributors
-
-* [Tobias Knopp](https://www.tuhh.de/ibi/people/tobias-knopp-head-of-institute.html)
-* [Martin Möddel](https://www.tuhh.de/ibi/people/martin-moeddel.html)
-* [Niklas Hackelberg](https://www.tuhh.de/ibi/people/niklas-hackelberg)
-* [Patryk Szwargulski](https://www.tuhh.de/ibi/people/patryk-szwargulski.html)
+The package is licensed under the MIT license. Questions and problems can be reported in the
+[issue tracker](https://github.com/MagneticParticleImaging/MPIReco.jl/issues).

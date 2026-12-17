@@ -1,8 +1,22 @@
 export AbstractFrequencyFilterParameter
+"""
+    AbstractFrequencyFilterParameter <: AbstractMPIRecoParameters
+
+Supertype of the parameters that choose the frequency components of a reconstruction. A subtype implements
+
+    (params)(algoT, file::MPIFile) -> Vector{CartesianIndex{2}}
+
+for the calibration `file`. A component is `CartesianIndex(component, channel)`.
+"""
 abstract type AbstractFrequencyFilterParameter <: AbstractMPIRecoParameters end
 
 export NoFrequencyFilterParameter
 # TODO This requires numPeriodAverages and numPeriodGrouping and should use a freq. loading function from MPIFiles
+"""
+    NoFrequencyFilterParameter()
+
+Uses all frequency components of all receive channels.
+"""
 struct NoFrequencyFilterParameter <: AbstractFrequencyFilterParameter end
 
 function (params::NoFrequencyFilterParameter)(::Type{<:AbstractMPIRecoAlgorithm}, file::MPIFile)
@@ -38,6 +52,22 @@ end
 
 # Could possible also be nested
 export SNRThresholdFrequencyFilterParameter
+"""
+    SNRThresholdFrequencyFilterParameter(; minFreq = 0.0, maxFreq = nothing, recChannels = nothing, SNRThresh = -1.0,
+                                         numPeriodAverages = 1, numPeriodGrouping = 1, maxMixingOrder = -1,
+                                         numSidebandFreqs = -1)
+
+Chooses the frequency components that meet all conditions.
+
+* `minFreq`, `maxFreq`: the range of the frequencies in Hz, by default up to the bandwidth of the receiver
+* `recChannels`: the receive channels, by default all
+* `SNRThresh`: the smallest signal-to-noise ratio in the calibration, with a value of 0 or less no threshold
+* `maxMixingOrder`: the largest mixing order, with a value of 0 or less no limit. It needs `numPeriodGrouping = 1`.
+* `numSidebandFreqs`: for grouped periods, the largest distance to a component of a single period, with a value of 0 or
+  less no limit
+* `numPeriodAverages`, `numPeriodGrouping`: the same values as in the preprocessing, see
+  [`CommonPreProcessingParameters`](@ref)
+"""
 @parameter struct SNRThresholdFrequencyFilterParameter <: AbstractFrequencyFilterParameter
   minFreq::Float64 = 0.0
   maxFreq::Union{Float64, Nothing} = nothing
@@ -75,6 +105,11 @@ function (params::AbstractFrequencyFilterParameter)(::Type{<:AbstractMPIRecoAlgo
 end
 
 export CompositeFrequencyFilterParameters
+"""
+    CompositeFrequencyFilterParameters(; filters)
+
+Chooses the frequency components that all `filters` choose.
+"""
 @parameter struct CompositeFrequencyFilterParameters <: AbstractFrequencyFilterParameter
   filters::Vector{AbstractFrequencyFilterParameter}
 end

@@ -2,7 +2,20 @@
 # its sparse structure.
 # Its very important to keep this type typestable
 export AbstractMultiPatchOperator, MultiPatchOperator, DenseMultiPatchOperator
+"""
+    AbstractMultiPatchOperator{T, V} <: AbstractMPIOperator{T}
+
+Supertype of the operators for several patches with the element type `T` and system matrices of type `V`.
+"""
 abstract type AbstractMultiPatchOperator{T, V} <: AbstractMPIOperator{T} end
+"""
+    MultiPatchOperator(sf::MultiMPIFile, frequencies; bgCorrection, FFPos, FFPosSF, gradient, kwargs...)
+
+The operator of a measurement with several patches, from the system matrices `sf`. It stores each system matrix once and
+the voxels that each patch sees, and not the joint matrix. `FFPos` and `FFPosSF` are the focus field positions of the
+patches and of the system matrices as columns in meters, and `gradient` are the gradients of the patches. `op.grid` is the
+grid that covers all patches. [`MultiPatchParameters`](@ref MPIReco.MultiPatchParameters) builds it for a measurement.
+"""
 mutable struct MultiPatchOperator{T, V <: AbstractMatrix{T}, U<:Positions, I <: Integer, vecI <: AbstractVector{I}, matI <: AbstractMatrix{I}} <: AbstractMultiPatchOperator{T, V}
   S::Vector{V}
   grid::U
@@ -16,6 +29,12 @@ mutable struct MultiPatchOperator{T, V <: AbstractMatrix{T}, U<:Positions, I <: 
   patchToSMIdx::vecI
 end
 
+"""
+    DenseMultiPatchOperator
+
+A [`MultiPatchOperator`](@ref) whose system matrices have the same size and are stored in one array, for kernels on a GPU.
+`convert(DenseMultiPatchOperator, op)` gives it.
+"""
 mutable struct DenseMultiPatchOperator{T, V <: AbstractArray{T, 3}, U<:Positions, I <: Integer, vecI <: AbstractVector{I}, matI <: AbstractMatrix{I}} <: AbstractMultiPatchOperator{T, V}
   S::V
   grid::U

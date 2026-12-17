@@ -22,6 +22,11 @@ function weightrows(weights, operator)
 end
 
 export NoWeightingParameters
+"""
+    NoWeightingParameters()
+
+Uses no weights.
+"""
 struct NoWeightingParameters <: AbstractWeightingParameters end
 (params::NoWeightingParameters)(::Type{<:AbstractMPIRecoAlgorithm}, args...) = nothing
 

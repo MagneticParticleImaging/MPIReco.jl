@@ -1,5 +1,12 @@
 export MultiContrastFile
 
+"""
+    MultiContrastFile(files)
+
+The calibrations `files` of several contrasts, such as tracers, as one calibration file. `files` is a vector of `MPIFile`s
+or paths. A reconstruction with it gives an image per contrast. The contrasts share the frequency components and the
+grid, and the metadata is that of the first file.
+"""
 struct MultiContrastFile <: MPIFile
   files::Vector{MPIFile}
 

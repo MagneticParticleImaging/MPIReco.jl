@@ -1,4 +1,9 @@
 export NoBackgroundCorrectionParameters
+"""
+    NoBackgroundCorrectionParameters()
+
+Subtracts no background.
+"""
 struct NoBackgroundCorrectionParameters <: AbstractMPIBackgroundCorrectionParameters end
 
 export InternalBackgroundCorrectionParameters

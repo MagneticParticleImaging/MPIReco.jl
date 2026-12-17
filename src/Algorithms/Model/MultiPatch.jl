@@ -1,4 +1,10 @@
 export AbstractFocusFieldPositions, DefaultFocusFieldPositions, CustomFocusFieldPositions, PatchFocusFieldPositions
+"""
+    AbstractFocusFieldPositions <: AbstractMPIRecoParameters
+
+Supertype of the parameters for focus field positions: [`DefaultFocusFieldPositions`](@ref),
+[`CustomFocusFieldPositions`](@ref) and [`PatchFocusFieldPositions`](@ref).
+"""
 abstract type AbstractFocusFieldPositions <: AbstractMPIRecoParameters end
 """
     DefaultFocusFieldPositions()

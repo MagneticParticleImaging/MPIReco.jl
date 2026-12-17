@@ -1,6 +1,21 @@
 export AbstractBGDictLoader
+"""
+    AbstractBGDictLoader <: AbstractMPIRecoParameters
+
+Supertype of the parameters that load background measurements for a [`BGDictParameter`](@ref). A subtype implements
+
+    (params)(algoT, frequencies) -> matrix
+
+with a row per background measurement and a column per frequency component.
+"""
 abstract type AbstractBGDictLoader <: AbstractMPIRecoParameters end
 export MeasurementBGDictLoader
+"""
+    MeasurementBGDictLoader(; file, bgFrames = measBGFrameIdx(file), numPeriodGrouping = acqNumPeriodsPerFrame(file),
+                            numPeriodAverages = 1, bgAverages = 1)
+
+Loads the frames `bgFrames` of the measurement `file`, with `bgAverages` frames averaged.
+"""
 @parameter struct MeasurementBGDictLoader{T} <: AbstractBGDictLoader where {T<:MPIFile}
   file::T
   bgFrames::Union{UnitRange{Int64}, Vector{Int64}} = measBGFrameIdx(file)
@@ -13,6 +28,11 @@ function (params::MeasurementBGDictLoader)(algoT::Type{<:AbstractMPIRecoAlgorith
   return transpose(reshape(uEmpty, :, div(length(params.bgFrames),params.bgAverages)))
 end
 export SystemMatrixBGDictLoader
+"""
+    SystemMatrixBGDictLoader(; file)
+
+Loads the background measurements of the calibration `file`.
+"""
 @parameter struct SystemMatrixBGDictLoader{T} <: AbstractBGDictLoader where {T<:MPIFile}
   file::T
 end
@@ -24,6 +44,12 @@ function (params::SystemMatrixBGDictLoader)(algoT::Type{<:AbstractMPIRecoAlgorit
 end
 
 export BGDictParameter
+"""
+    BGDictParameter(; loader, dictSize = 2)
+
+The dictionary of a background signal: the first `dictSize` left singular vectors of the background measurements that the
+vector `loader` of [`AbstractBGDictLoader`](@ref) loads.
+"""
 @parameter struct BGDictParameter <: AbstractMPIRecoParameters
   loader::Vector{AbstractBGDictLoader}
   dictSize::Int64 = 2
@@ -56,6 +82,11 @@ Supertype of the parameters for a background that is estimated with the image. A
 abstract type AbstractBackgroundEstimationParameters <: AbstractMPIRecoParameters end
 
 export NoBackgroundEstimationParameters
+"""
+    NoBackgroundEstimationParameters()
+
+Estimates no background.
+"""
 struct NoBackgroundEstimationParameters <: AbstractBackgroundEstimationParameters end
 (params::NoBackgroundEstimationParameters)(::Type{<:AbstractMPIRecoAlgorithm}, freqs) = nothing
 

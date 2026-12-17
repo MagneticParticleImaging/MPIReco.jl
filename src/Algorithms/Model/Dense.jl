@@ -1,10 +1,29 @@
 export AbstractSystemMatrixGriddingParameter
+"""
+    AbstractSystemMatrixGriddingParameter <: AbstractMPIRecoParameters
+
+Supertype of the parameters for the grid of a system matrix, [`NoGridding`](@ref) and
+[`SystemMatrixGriddingParameter`](@ref).
+"""
 abstract type AbstractSystemMatrixGriddingParameter <: AbstractMPIRecoParameters end
 
 export NoGridding
+"""
+    NoGridding()
+
+Keeps the grid of the calibration.
+"""
 struct NoGridding <: AbstractSystemMatrixGriddingParameter end
 
 export SystemMatrixGriddingParameter
+"""
+    SystemMatrixGriddingParameter(; gridsize = [1, 1, 1], fov = [0.0, 0.0, 0.0], center = [0.0, 0.0, 0.0], deadPixels = nothing)
+    SystemMatrixGriddingParameter(file::MPIFile)
+
+Interpolates the system matrix to a grid with `gridsize` voxels and the field of view `fov` around `center`, both in
+meters. The grid of the calibration `file` gives the values of its file. `deadPixels` are the indices of positions whose
+calibration failed, they are interpolated from their neighbors.
+"""
 @parameter struct SystemMatrixGriddingParameter <: AbstractSystemMatrixGriddingParameter
   gridsize::Vector{Int64} = [1, 1, 1]
   fov::Vector{Float64} = [0.0, 0.0, 0.0]

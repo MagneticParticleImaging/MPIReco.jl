@@ -1,7 +1,17 @@
 export AbstractMPIRecoAlgorithm
+"""
+    AbstractMPIRecoAlgorithm <: AbstractImageReconstructionAlgorithm
+
+Supertype of the reconstruction algorithms, such as [`IterativeReconstruction`](@ref).
+"""
 abstract type AbstractMPIRecoAlgorithm <: AbstractImageReconstructionAlgorithm end
 
 export AbstractMPIRecoParameters
+"""
+    AbstractMPIRecoParameters <: AbstractImageReconstructionParameters
+
+Supertype of the parameters of the steps of a reconstruction.
+"""
 abstract type AbstractMPIRecoParameters <: AbstractImageReconstructionParameters end
 
 # the parameters inside a cache

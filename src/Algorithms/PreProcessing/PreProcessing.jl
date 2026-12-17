@@ -1,4 +1,10 @@
 export AbstractMPIBackgroundCorrectionParameters
+"""
+    AbstractMPIBackgroundCorrectionParameters <: AbstractMPIRecoParameters
+
+Supertype of the background corrections of a measurement. New corrections are subtypes of
+[`ExternalBackgroundCorrection`](@ref).
+"""
 abstract type AbstractMPIBackgroundCorrectionParameters <: AbstractMPIRecoParameters end
 
 export AbstractMPIPreProcessingParameters
