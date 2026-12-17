@@ -91,7 +91,8 @@ end
 # the measurement in the memory and with the element type of the model, which is built now if it depends on the measurement
 function preprocess(algo::IterativeReconstruction, data::MPIFile)
   (; params, frequencies) = algo
-  measurement = params.pre(algo, data, frequencies)
+  # Not `algo` or its full type: a cache of `pre` would miss after a change of any other parameter, such as the solver
+  measurement = params.pre(IterativeReconstruction, data, frequencies)
   if needsmeasurement(params.model)
     if isnothing(measurement.patches)
       throw(ArgumentError("$(nameof(typeof(unwrap(params.model)))) needs a preprocessing that gives a value per patch, " *

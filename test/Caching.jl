@@ -61,3 +61,85 @@
   c2 = reconstruct(algo, b)
   @test isapprox(parent(c1), parent(c2))
 end
+
+# Counts the steps that a reconstruction runs by their debug messages
+struct StepCounter <: AbstractLogger
+  counts::Dict{String, Int}
+end
+Logging.min_enabled_level(::StepCounter) = Logging.Debug
+Logging.shouldlog(::StepCounter, level, _module, group, id) = parentmodule(_module) === MPIReco || _module === MPIReco
+function Logging.handle_message(logger::StepCounter, level, message, args...; kwargs...)
+  logger.counts[string(message)] = get(logger.counts, string(message), 0) + 1
+  return nothing
+end
+function countsteps(f)
+  logger = StepCounter(Dict{String, Int}())
+  result = with_logger(f, logger)
+  return result, step -> sum(n for (message, n) in logger.counts if startswith(message, step); init = 0)
+end
+
+@testset "Reuse of steps between algorithms of a plan" begin
+  sf = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
+  files = joinpath.(datadir, "measurements", "20211226_203916_MultiPatch", ["1.mdf", "2.mdf", "3.mdf", "4.mdf"])
+  b = MPIFile(first(files))
+  params = (; sf, SNRThresh = 5, frames = [1], minFreq = 80e3, recChannels = 1:2, iterations = 1, solver = Kaczmarz,
+              penalties = [L2(0.1f0)])
+
+  @testset "Solver parameters" begin
+    plan = MPIRecoPlan("SinglePatch"; params...)
+    run() = countsteps(() -> reconstruct(build(plan), b))
+    c1, steps = run()
+    @test steps("Loading the measurement") == 1
+    @test steps("Loading the system matrix") == 1
+
+    changes = (:penalties => [L2(0.5f0)], :iterations => 3, :enforcePositive => false, :solver => CGNR)
+    for (name, value) in changes
+      setAll!(plan, name, value)
+      c2, steps = run()
+      @test steps("Solving") == 1
+      @test steps("Loading the measurement") == 0
+      @test steps("Loading the system matrix") == 0
+      # a reused step gives the same image as a new plan
+      fresh = MPIRecoPlan("SinglePatch"; params..., Iterators.takewhile(!=(name => value), changes)..., name => value)
+      @test parent(c2) ≈ parent(reconstruct(build(fresh), b))
+    end
+  end
+
+  @testset "Parameters of a step" begin
+    plan = MPIRecoPlan("SinglePatch"; params...)
+    reconstruct(build(plan), b)
+    setAll!(plan, :SNRThresh, 2)
+    _, steps = countsteps(() -> reconstruct(build(plan), b))
+    @test steps("Loading the measurement") == 1
+    @test steps("Loading the system matrix") == 1
+    # another measurement
+    _, steps = countsteps(() -> reconstruct(build(plan), MPIFile(files[2])))
+    @test steps("Loading the measurement") == 1
+    @test steps("Loading the system matrix") == 0
+  end
+
+  @testset "Multi-patch" begin
+    plan = MPIRecoPlan("MultiPatch"; params..., sf = MultiMPIFile([filepath(sf)]), tfCorrection = false)
+    data = MultiMPIFile(files)
+    reconstruct(build(plan), data)
+    setAll!(plan, :penalties, [L2(0.5f0)])
+    _, steps = countsteps(() -> reconstruct(build(plan), data))
+    @test steps("Solving") == 1
+    @test steps("Loading the multi-patch measurement") == 0
+    @test steps("Building the multi-patch operator") == 0
+  end
+
+  @testset "Copy on a device" begin
+    plan = MPIRecoPlan("SinglePatch"; params..., solver = CGNR, arrayType = JLArray)
+    algo, steps = countsteps(() -> build(plan))
+    @test steps("Moving the system matrix") == 1
+    setAll!(plan, :penalties, [L2(0.5f0)])
+    algo2, steps = countsteps(() -> build(plan))
+    @test steps("Moving the system matrix") == 0
+    @test algo2.model.operator === algo.model.operator
+    setAll!(plan, :SNRThresh, 2)
+    algo3, steps = countsteps(() -> build(plan))
+    @test steps("Moving the system matrix") == 1
+    @test size(algo3.model.operator) != size(algo.model.operator)
+  end
+end

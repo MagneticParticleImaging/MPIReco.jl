@@ -1,6 +1,7 @@
 using MPIReco
 using AbstractImageReconstruction
 using JLArrays
+using Logging
 using Test
 using Scratch
 using ImageMagick
