@@ -39,9 +39,6 @@ datadirSF = "./data/"
 SFall = ["SF$(d)$(suffixSM).mdf" for d=1:4]
 bSF = MultiMPIFile(datadirSF.*SFall)
 
-# Background frames
-bgFrames = [1:200, 201:400, 401:600, 601:800]
-
 # Selected frames
 frames = 1:2
 
@@ -49,16 +46,10 @@ frames = 1:2
 ## Reconstruction ##
 ####################
 
-# Reconstruction parameters
-lambda = 0.01
-iterations = 1
+params = (; sf = bSF, SNRThresh = 2, minFreq = 80e3, recChannels = 1:3, penalties = L2(0.01f0))
 
-c = reconstruction(bSF, bMeas, periodicMotionCorrection = true,
-                              bEmpty = bBG, bgFrames = bgFrames, #background measurement
-                              alpha = alpha, choosePeak = choosePeak, frames = frames,
-                              windowType=windowType, higherHarmonic=choosePeak,
-                              lambda=lambda, iterations=iterations, # reconstruction parameter
-                              SNRThresh=2,minFreq=80e3,recChannels=[1,2,3]) #frequency selection
+c = reconstruct("MultiPatchMotion", bMeas; params..., frames, alpha, choosePeak, windowType, higherHarmonic = choosePeak,
+                iterations = 1, measBGCorrection = SimpleExternalBackgroundCorrectionParameters(; emptyMeas = bBG))
 
 figure(2)
 imshow( maximum(Array(c[1,:,:,:,1]),dims=3)[:,:,1] )
@@ -71,15 +62,7 @@ imshow( maximum(Array(c[1,:,:,:,1]),dims=3)[:,:,1] )
 
 bStatic = MPIFile(datadirMeas*"measStatic.mdf") # static measurement
 
-lambda = 0.01
-iterations = 5
-
-cStatic = reconstructionMultiPatch(bSF, bStatic, bgCorrection=false,
-			      SNRThresh=2, minFreq=80e3,recChannels=[1,2,3], 
-                              λ=lambda, iterations=iterations)
+cStatic = reconstruct("MultiPatch", bStatic; params..., iterations = 5, tfCorrection = rxHasTransferFunction(bSF))
 
 figure(3)
 imshow( maximum(Array(cStatic[1,:,:,:,1]),dims=3)[:,:,1] )
-
-
-

@@ -1,10 +1,38 @@
 _module = "MPIReco"
-_type = "RecoPlan{LowLevelReconstructionAlgorithm}"
+_type = "RecoPlan{IterativeReconstruction}"
 
 [parameter]
 _module = "MPIReco"
-_type = "RecoPlan{LeastSquaresParameters}"
+_type = "RecoPlan{IterativeParameters}"
+
+    [parameter.pre]
+    _module = "MPIReco"
+    _type = "RecoPlan{CommonPreProcessingParameters}"
+
+        [parameter.pre.measBGCorrection]
+        _module = "MPIReco"
+        _type = "RecoPlan{NoBackgroundCorrectionParameters}"
+
+    [parameter.model]
+    _module = "MPIReco"
+    _type = "RecoPlan{CustomSystemMatrixParameters}"
+
+    [parameter.weighting]
+    _module = "MPIReco"
+    _type = "RecoPlan{CustomWeightingParameters}"
+
+    [parameter.bgEstimation]
+    _module = "MPIReco"
+    _type = "RecoPlan{NoBackgroundEstimationParameters}"
 
     [parameter.solverParams]
     _module = "MPIReco"
-    _type = "RecoPlan{ElaborateSolverParameters}"
+    _type = "RecoPlan{LeastSquaresSolverParameter}"
+
+        [parameter.solverParams.regParams]
+        _module = "MPIReco"
+        _type = "RecoPlan{RegularizationParameters}"
+
+            [parameter.solverParams.regParams.constraints]
+            _module = "MPIReco"
+            _type = "RecoPlan{ConstraintParameters}"

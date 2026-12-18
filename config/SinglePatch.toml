@@ -1,94 +1,9 @@
 _module = "MPIReco"
-_type = "RecoPlan{SinglePatchReconstructionAlgorithm}"
+_type = "RecoPlan{IterativeReconstruction}"
 
 [parameter]
 _module = "MPIReco"
-_type = "RecoPlan{SinglePatchParameters}"
-
-    [parameter.reco]
-    _module = "MPIReco"
-    _type = "RecoPlan{SinglePatchReconstructionParameter}"
-
-        [parameter.reco.sfLoad]
-        _module = "AbstractImageReconstruction"
-        _type = "RecoPlan{ProcessResultCache}"
-        maxsize = 3
-
-            [parameter.reco.sfLoad.param]
-            _module = "MPIReco"
-            _type = "RecoPlan{DenseSystemMatixLoadingParameter}"
-
-                [parameter.reco.sfLoad.param.freqFilter]
-                _module = "MPIReco"
-                _type = "RecoPlan{SNRThresholdFrequencyFilterParameter}"
-
-                    [[parameter.reco.sfLoad.param.freqFilter._listener.minFreq]]
-                    field = "sf"
-                    _module = "AbstractImageReconstruction"
-                    _type = "LinkedPropertyListener"
-                    plan = ["parameter", "reco"]
-
-                        [parameter.reco.sfLoad.param.freqFilter._listener.minFreq.fn]
-                        _module = "MPIReco"
-                        _type = "defaultParameterMinFreq"
-
-                    [[parameter.reco.sfLoad.param.freqFilter._listener.maxFreq]]
-                    field = "sf"
-                    _module = "AbstractImageReconstruction"
-                    _type = "LinkedPropertyListener"
-                    plan = ["parameter", "reco"]
-
-                        [parameter.reco.sfLoad.param.freqFilter._listener.maxFreq.fn]
-                        _module = "MPIReco"
-                        _type = "defaultParameterMaxFreq"
-
-                [parameter.reco.sfLoad.param.gridding]
-                _module = "MPIReco"
-                _type = "RecoPlan{SystemMatrixGriddingParameter}"
-
-                    [[parameter.reco.sfLoad.param.gridding._listener.fov]]
-                    field = "sf"
-                    _module = "AbstractImageReconstruction"
-                    _type = "LinkedPropertyListener"
-                    plan = ["parameter", "reco"]
-
-                        [parameter.reco.sfLoad.param.gridding._listener.fov.fn]
-                        _module = "MPIReco"
-                        _type = "defaultParameterCalibFov"
-
-                    [[parameter.reco.sfLoad.param.gridding._listener.center]]
-                    field = "sf"
-                    _module = "AbstractImageReconstruction"
-                    _type = "LinkedPropertyListener"
-                    plan = ["parameter", "reco"]
-
-                        [parameter.reco.sfLoad.param.gridding._listener.center.fn]
-                        _module = "MPIReco"
-                        _type = "defaultParameterCalibCenter"
-
-                    [[parameter.reco.sfLoad.param.gridding._listener.gridsize]]
-                    field = "sf"
-                    _module = "AbstractImageReconstruction"
-                    _type = "LinkedPropertyListener"
-                    plan = ["parameter", "reco"]
-
-                        [parameter.reco.sfLoad.param.gridding._listener.gridsize.fn]
-                        _module = "MPIReco"
-                        _type = "defaultParameterGridSize"
-
-        [parameter.reco.solverParams]
-        _module = "MPIReco"
-        _type = "RecoPlan{ElaborateSolverParameters}"
-
-        
-        [parameter.reco.weightingParams]
-        _module = "AbstractImageReconstruction"
-        _type = "RecoPlan{ProcessResultCache}"
-        maxsize = 1
-
-            [parameter.reco.weightingParams.param]
-            _module = "MPIReco"
-            _type = "RecoPlan{NoWeightingParameters}"
+_type = "RecoPlan{IterativeParameters}"
 
     [parameter.pre]
     _module = "AbstractImageReconstruction"
@@ -98,10 +13,98 @@ _type = "RecoPlan{SinglePatchParameters}"
         _module = "MPIReco"
         _type = "RecoPlan{CommonPreProcessingParameters}"
 
-            [parameter.pre.param.bgParams]
+            [parameter.pre.param.measBGCorrection]
             _module = "MPIReco"
             _type = "RecoPlan{NoBackgroundCorrectionParameters}"
 
-    [parameter.post]
+    [parameter.model]
+    _module = "AbstractImageReconstruction"
+    _type = "RecoPlan{ProcessResultCache}"
+    maxsize = 3
+
+        [parameter.model.param]
+        _module = "MPIReco"
+        _type = "RecoPlan{DenseSystemMatrixParameters}"
+
+            [parameter.model.param.freqFilter]
+            _module = "MPIReco"
+            _type = "RecoPlan{SNRThresholdFrequencyFilterParameter}"
+
+                [[parameter.model.param.freqFilter._listener.minFreq]]
+                field = "sf"
+                _module = "AbstractImageReconstruction"
+                _type = "LinkedPropertyListener"
+                plan = ["parameter", "model", "param"]
+
+                    [parameter.model.param.freqFilter._listener.minFreq.fn]
+                    _module = "MPIReco"
+                    _type = "defaultParameterMinFreq"
+
+                [[parameter.model.param.freqFilter._listener.maxFreq]]
+                field = "sf"
+                _module = "AbstractImageReconstruction"
+                _type = "LinkedPropertyListener"
+                plan = ["parameter", "model", "param"]
+
+                    [parameter.model.param.freqFilter._listener.maxFreq.fn]
+                    _module = "MPIReco"
+                    _type = "defaultParameterMaxFreq"
+
+            [parameter.model.param.gridding]
+            _module = "MPIReco"
+            _type = "RecoPlan{SystemMatrixGriddingParameter}"
+
+                [[parameter.model.param.gridding._listener.fov]]
+                field = "sf"
+                _module = "AbstractImageReconstruction"
+                _type = "LinkedPropertyListener"
+                plan = ["parameter", "model", "param"]
+
+                    [parameter.model.param.gridding._listener.fov.fn]
+                    _module = "MPIReco"
+                    _type = "defaultParameterCalibFov"
+
+                [[parameter.model.param.gridding._listener.center]]
+                field = "sf"
+                _module = "AbstractImageReconstruction"
+                _type = "LinkedPropertyListener"
+                plan = ["parameter", "model", "param"]
+
+                    [parameter.model.param.gridding._listener.center.fn]
+                    _module = "MPIReco"
+                    _type = "defaultParameterCalibCenter"
+
+                [[parameter.model.param.gridding._listener.gridsize]]
+                field = "sf"
+                _module = "AbstractImageReconstruction"
+                _type = "LinkedPropertyListener"
+                plan = ["parameter", "model", "param"]
+
+                    [parameter.model.param.gridding._listener.gridsize.fn]
+                    _module = "MPIReco"
+                    _type = "defaultParameterGridSize"
+
+    [parameter.weighting]
+    _module = "AbstractImageReconstruction"
+    _type = "RecoPlan{ProcessResultCache}"
+    maxsize = 1
+
+        [parameter.weighting.param]
+        _module = "MPIReco"
+        _type = "RecoPlan{NoWeightingParameters}"
+
+    [parameter.bgEstimation]
     _module = "MPIReco"
-    _type = "RecoPlan{NoPostProcessing}"
+    _type = "RecoPlan{NoBackgroundEstimationParameters}"
+
+    [parameter.solverParams]
+    _module = "MPIReco"
+    _type = "RecoPlan{LeastSquaresSolverParameter}"
+
+        [parameter.solverParams.regParams]
+        _module = "MPIReco"
+        _type = "RecoPlan{RegularizationParameters}"
+
+            [parameter.solverParams.regParams.constraints]
+            _module = "MPIReco"
+            _type = "RecoPlan{ConstraintParameters}"

@@ -4,7 +4,7 @@ using MPIReco
   bSF = MultiMPIFile([joinpath(datadir, "calibrations", "12.mdf")])
   dirs = ["1.mdf", "2.mdf", "3.mdf", "4.mdf"]
   b = MultiMPIFile(joinpath.(datadir, "measurements", "20211226_203916_MultiPatch", dirs))
-  names = (:color, :x, :y, :z, :time)
+  names = (:contrast, :x, :y, :z, :time)
   values1 = (1:1,
 	    -27.5u"mm":1.25u"mm":27.5u"mm",
 	    -27.5u"mm":1.25u"mm":27.5u"mm",
@@ -22,12 +22,12 @@ using MPIReco
   params[:iterations] = 1
   params[:spectralLeakageCorrection] = false
   params[:sf] = bSF
-  params[:reg] = [L2Regularization(0.0f0)]
+  params[:penalties] = [L2(0.0f0)]
   params[:tfCorrection] = false
   params[:solver] = Kaczmarz
   c1 = reconstruct("MultiPatch", b; params...)
-  @test axisnames(c1) == names
-  @test axisvalues(c1) == values1
+  @test Tomograms.dims(c1) == names
+  @test sameaxes(recoaxes(c1), values1)
   exportImage(joinpath(imgdir, "MultiPatch1.png"), Array(c1[1,:,:,1,1]))
   @test compareImg("MultiPatch1.png")
 
@@ -35,8 +35,8 @@ using MPIReco
   params[:roundPatches] = true
   c2 = reconstruct("MultiPatch", b; params...)
   params[:roundPatches] = false
-  @test axisnames(c2) == names
-  @test axisvalues(c2) == values1
+  @test Tomograms.dims(c2) == names
+  @test sameaxes(recoaxes(c2), values1)
   exportImage(joinpath(imgdir, "MultiPatch2.png"), Array(c2[1,:,:,1,1]))
   @test compareImg("MultiPatch2.png") skip=true
   
@@ -45,8 +45,8 @@ using MPIReco
   bSFs = MultiMPIFile(joinpath.(datadir, "calibrations", dirs))
   params[:sf] = bSFs
   c3 = reconstruct("MultiPatch", b; params...)
-  @test axisnames(c3) == names
-  @test axisvalues(c3) == values2
+  @test Tomograms.dims(c3) == names
+  @test sameaxes(recoaxes(c3), values2)
   exportImage(joinpath(imgdir, "MultiPatch3.png"), Array(c3[1,:,:,1,1]))
   @test compareImg("MultiPatch3.png")
   
@@ -69,8 +69,8 @@ using MPIReco
   params[:ffPos] = ffPos
   params[:ffPosSF] = ffPos
   c4 = reconstruct("MultiPatch", b; params...)
-  @test axisnames(c4) == names
-  @test axisvalues(c4) == values2
+  @test Tomograms.dims(c4) == names
+  @test sameaxes(recoaxes(c4), values2)
   exportImage(joinpath(imgdir, "MultiPatch4.png"), Array(c4[1,:,:,1,1]))
   @test compareImg("MultiPatch4.png")
   # TODO the last test shows odd results

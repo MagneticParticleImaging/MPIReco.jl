@@ -3,7 +3,7 @@ using MPIReco
 @testset "Different Solver Reconstructions" begin
   bSF = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
   b = MPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"))
-  names = (:color, :x, :y, :z, :time)
+  names = (:contrast, :x, :y, :z, :time)
   values = (1:1,
 	    -27.375u"mm":1.25u"mm":11.375u"mm",
 	    -11.375u"mm":1.25u"mm":27.375u"mm",
@@ -19,20 +19,25 @@ using MPIReco
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=calibSize(bSF), fov = calibFov(bSF))
-  params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
+  params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
 
 
-  params[:reg] = [L2Regularization(0.1f0)]
+  params[:penalties] = [L2(0.1f0)]
   params[:iterations] = 100
 
   for solver in [Kaczmarz, CGNR, FISTA, OptISTA, POGM] # , ADMM, SplitBregman]
     params[:solver] = solver
-    params[:rho] = 0.3f0
     c = reconstruct("SinglePatch", b; params...)
-    @test axisnames(c) == names
-    @test axisvalues(c) == values
+    @test Tomograms.dims(c) == names
+    @test sameaxes(scanneraxes(c, bSF, b), values)
     exportImage(joinpath(imgdir, "Solver_$solver.png"), Array(c[1,:,:,1,1]))
     @test compareImg("Solver_$solver.png")
   end
 
+  # The direct solvers against a converged iterative one
+  params[:enforceReal] = false
+  params[:enforcePositive] = false
+  params[:iterations] = 500
+  reference = parent(reconstruct("SinglePatch", b; params..., solver = CGNR))
+  @test isapprox(parent(reconstruct("SinglePatch", b; params..., solver = PseudoInverse)), reference, rtol = 0.01)
 end

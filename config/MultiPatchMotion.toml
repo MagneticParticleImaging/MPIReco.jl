@@ -1,40 +1,69 @@
-_type = "RecoPlan{MultiPatchReconstructionAlgorithm}"
 _module = "MPIReco"
+_type = "RecoPlan{IterativeReconstruction}"
 
 [parameter]
-_type = "RecoPlan{MultiPatchParameters}"
 _module = "MPIReco"
-
-    [parameter.reco]
-    _type = "RecoPlan{PeriodicMotionReconstructionParameter}"
-    _module = "MPIReco"
-
-        [parameter.reco.freqFilter]
-        _type = "RecoPlan{SNRThresholdFrequencyFilterParameter}"
-        _module = "MPIReco"
-
-        [parameter.reco.solverParams]
-        _type = "RecoPlan{SimpleSolverParameters}"
-        _module = "MPIReco"
-
-        [parameter.reco.weightingParams]
-        _module = "AbstractImageReconstruction"
-        _type = "RecoPlan{ProcessResultCache}"
-        maxsize = 1
-
-            [parameter.reco.weightingParams.param]
-            _module = "MPIReco"
-            _type = "RecoPlan{NoWeightingParameters}"
-
+_type = "RecoPlan{IterativeParameters}"
 
     [parameter.pre]
     _module = "AbstractImageReconstruction"
     _type = "RecoPlan{ProcessResultCache}"
 
-    [parameter.pre.param]
-        _type = "RecoPlan{PeriodicMotionPreProcessing}"
+        [parameter.pre.param]
         _module = "MPIReco"
+        _type = "RecoPlan{PeriodicMotionPreProcessing}"
 
-    [parameter.post]
-    _type = "RecoPlan{NoPostProcessing}"
+            [parameter.pre.param.measBGCorrection]
+            _module = "MPIReco"
+            _type = "RecoPlan{NoBackgroundCorrectionParameters}"
+
+    [parameter.model]
+    _module = "AbstractImageReconstruction"
+    _type = "RecoPlan{ProcessResultCache}"
+    maxsize = 2
+
+        [parameter.model.param]
+        _module = "MPIReco"
+        _type = "RecoPlan{MultiPatchParameters}"
+
+            [parameter.model.param.freqFilter]
+            _module = "MPIReco"
+            _type = "RecoPlan{SNRThresholdFrequencyFilterParameter}"
+
+            [parameter.model.param.opParams]
+            _module = "MPIReco"
+            _type = "RecoPlan{ExplicitMultiPatchParameter}"
+            tfCorrection = false
+
+            [parameter.model.param.ffPos]
+            _module = "MPIReco"
+            _type = "RecoPlan{DefaultFocusFieldPositions}"
+
+            [parameter.model.param.ffPosSF]
+            _module = "MPIReco"
+            _type = "RecoPlan{PatchFocusFieldPositions}"
+
+    [parameter.weighting]
+    _module = "AbstractImageReconstruction"
+    _type = "RecoPlan{ProcessResultCache}"
+    maxsize = 1
+
+        [parameter.weighting.param]
+        _module = "MPIReco"
+        _type = "RecoPlan{NoWeightingParameters}"
+
+    [parameter.bgEstimation]
     _module = "MPIReco"
+    _type = "RecoPlan{NoBackgroundEstimationParameters}"
+
+    [parameter.solverParams]
+    _module = "MPIReco"
+    _type = "RecoPlan{LeastSquaresSolverParameter}"
+
+        [parameter.solverParams.regParams]
+        _module = "MPIReco"
+        _type = "RecoPlan{RegularizationParameters}"
+
+            [parameter.solverParams.regParams.constraints]
+            _module = "MPIReco"
+            _type = "RecoPlan{ConstraintParameters}"

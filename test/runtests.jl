@@ -1,14 +1,41 @@
 using MPIReco
 using AbstractImageReconstruction
 using JLArrays
+using Logging
 using Test
 using Scratch
 using ImageMagick
 using ImageQualityIndexes
 using LazyArtifacts
 using Unitful
+using Tomograms
 using Dagger
-using DaggerImageReconstruction
+
+
+# The axes of a reconstruction as the tests state them: contrast indices, voxel positions and
+# frame times with their units. `sameaxes` compares two of them.
+function recoaxes(img)
+  g = geometry(img)
+  return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"m" for d in 1:3)...,
+          Tomograms.axis(img, :time) .* u"s")
+end
+
+sameaxes(a, b) = length(a) == length(b) && all(zip(a, b)) do (x, y)
+  length(x) == length(y) && all(isapprox.(x, y; atol = 1e-9 * oneunit(eltype(y))))
+end
+
+# The axes of a reconstruction with one patch placed in the scanner of the measurement `meas`: its
+# geometry lies in the calibration space of `sf`, the transform to the scanner places it
+function scanneraxes(img, sf, meas)
+  t = transform_between(Tomograms.space(img), MPIScanner(), sf, meas)
+  g = transform_geometry(geometry(img), t)
+  return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"m" for d in 1:3)...,
+          Tomograms.axis(img, :time) .* u"s")
+end
+
+# Distributed reconstructions (DMPIFile) run through MPIReco's Dagger extension, which needs
+# DaggerImageReconstruction 0.2 (not registered yet); the proof of concept skips them.
+const testDistributed = false
 
 const datadir = joinpath(artifact"data")
 @info "The test data is located at $datadir."
@@ -41,11 +68,14 @@ arrayTypes = areTypesDefined ? arrayTypes : []
 
 @testset "MPIReco" begin
   if !areTypesDefined
+    include("Operators.jl")
+    include("ImagingModel.jl")
     include("Caching.jl")
     include("RecoPlan.jl")
-    #include("LoadSaveMDF.jl")
     include("Reconstruction.jl") # FussedLasso causes segfault atm
     include("Solvers.jl")
+    include("TwoStep.jl")
+    include("BGEstimation.jl")
     include("Cartesian.jl")
     if !Sys.iswindows()
      include("MotionCompensation.jl")
@@ -57,8 +87,7 @@ arrayTypes = areTypesDefined ? arrayTypes : []
     include("ReconstructionGPU.jl")
     include("LowLevel.jl")
     include("Callbacks.jl")
-    #include("SMCenter.jl")
-    #include("SMRecovery.jl") # will be moved to SMTools
+    include("SMCenter.jl")
   else
     include("ReconstructionGPU.jl")
   end

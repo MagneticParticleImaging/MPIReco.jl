@@ -33,7 +33,6 @@ using MPIReco
   ####################
 
   # Reconstruction parameters
-  lambda = 0.01
   iterations = 1
 
   params = Dict{Symbol, Any}()
@@ -43,18 +42,16 @@ using MPIReco
   params[:choosePeak] = choosePeak
   params[:windowType] = windowType
   params[:higherHarmonic] = choosePeak
-  params[:lambda] = lambda
   params[:iterations] = iterations # reconstruction parameter
   params[:SNRThresh] = 10
   params[:minFreq] = 80e3
   params[:recChannels] = 1:3
-  params[:λ] = 0.0f0
 
   c = reconstruct("MultiPatchMotion", bMeas; params...)
   exportImage(joinpath(imgdir, "Motion1.png"), maximum(Array(c[1,:,:,:,1]),dims=3)[:,:,1])
   @test compareImg("Motion1.png")
 
-  c = reconstruct("MultiPatchMotion", bMeas; params..., bgParams = SimpleExternalBackgroundCorrectionParameters(;emptyMeas = bBG, bgFrames = bgFrames))
+  c = reconstruct("MultiPatchMotion", bMeas; params..., measBGCorrection = SimpleExternalBackgroundCorrectionParameters(;emptyMeas = bBG, bgFrames = bgFrames))
   exportImage(joinpath(imgdir, "Motion2.png"), maximum(Array(c[1,:,:,:,1]),dims=3)[:,:,1])
   @test compareImg("Motion2.png")
 

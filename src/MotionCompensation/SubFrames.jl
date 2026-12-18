@@ -1,5 +1,5 @@
-export currentFramePatchPeriod, getRepetitionsOfSameState, manualCorrection, FT1A05,
-       determineWindow, getMeasurementsMotionCompFD, getPeriod
+export currentFramePatchPeriod, getRepetitionsOfSameState, FT1A05,
+       determineWindow, getMeasurementsMotionCompFD
 
 
 struct LocationInMeasurement
@@ -41,7 +41,6 @@ the endtime is reached. The times are converted to frame, patch, and period.
 function calculateRepetitionsInFramePatchPeriod(totalduration, motFreq, currentTimeInms, endtime,
                                         numPeriodsPerPatch, numPeriodsPerFrame, numPatches, tsc)
 
-  #N = ceil(Int, totalduration*maximum(motFreq)) + 1
   tmot = Vector{LocationInMeasurement}()
 
   while (currentTimeInms < endtime)

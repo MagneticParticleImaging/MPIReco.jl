@@ -1,49 +1,46 @@
 module MPIReco
   using Reexport
   @reexport using RegularizedLeastSquares
-  using RegularizedLeastSquares.LinearOperators
+  @reexport using Tomograph
+  using Tomograph: AbstractPenalty
+  using RegularizedLeastSquares: dot_with_matrix_row, kaczmarz_update!
   @reexport using ImageUtils
   @reexport using MPIFiles
+  import Tomograms
+  using Tomograms: Tomogram, GridGeometry, GridAxis, NumericAxis
   const shape = MPIFiles.shape
   @reexport using AbstractImageReconstruction
   using AbstractImageReconstruction.AbstractTrees
+  using AbstractImageReconstruction.StructUtils
   using LRUCache
   using Adapt
   @reexport using DSP
-  using ProgressMeter
-  using Unitful
   using Statistics
 
   using LinearAlgebra
   using SparseArrays
-  using Distributed
-  using DistributedArrays
-  # using TensorDecompositions
-  using IniFile
-  import LinearAlgebra: ldiv!, \, mul!
-  # TODO sort out import for Base and AbstractImageReconstruction to avoid boiler plate
-  import Base: put!, take!
   import AbstractImageReconstruction: process, parameter, reconstruct
   using FFTW
   using LinearOperatorCollection
   using RelocatableFolders
 
 
-  include("AlgorithmInterface.jl")
-  include("Background.jl")
-  include("PreProcessing/PreProcessing.jl")
-  include("LeastSquares.jl")
+  include("MPIOperators/MPIOperators.jl")
+  @reexport using .MPIOperators
+  # The functions that are not exported are in reach as well, such as `MPIReco.converttoreal`
+  for name in names(MPIOperators; all = true)
+    if !startswith(string(name), "#") && !(name in (:MPIOperators, :eval, :include, :shape))
+      @eval import .MPIOperators: $name
+    end
+  end
+  import MPIFiles: calibSize, calibFov, filterFrequencies
+
   include("Utils.jl")
-  include("MultiContrast.jl")
-  include("RecoParameters.jl")
-  include("SystemMatrix/SystemMatrix.jl")
-  include("Weighting.jl")
-  include("TemporalRegularization/TemporalRegularization.jl")
-  include("Reconstruction.jl")
-  include("MultiPatch.jl")
+  include("Images.jl")
+  include("Core/Core.jl")
+  @reexport using .Iterative
   include("MotionCompensation/MotionCompensation.jl")
   include("Algorithms/Algorithms.jl")
-  include("Serialisation.jl")
   include("Callbacks.jl")
 
   function __init__()
@@ -55,5 +52,5 @@ module MPIReco
       end
     end
   end
-  
+
 end # module
