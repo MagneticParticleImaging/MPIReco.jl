@@ -1,7 +1,6 @@
 # The test data and the image figures shared by the documentation pages (included with #hide).
 
 using CairoMakie, LazyArtifacts
-using CairoMakie: Axis   # ImageUtils exports another `Axis`
 import MPIReco.Tomograms
 
 # the folder with the files of the examples

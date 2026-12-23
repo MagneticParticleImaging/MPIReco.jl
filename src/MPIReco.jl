@@ -4,7 +4,6 @@ module MPIReco
   @reexport using TomographicProblems
   using TomographicProblems: AbstractPenalty
   using RegularizedLeastSquares: dot_with_matrix_row, kaczmarz_update!
-  @reexport using ImageUtils
   @reexport using MPIFiles
   import Tomograms
   using Tomograms: Tomogram, GridGeometry, GridAxis, NumericAxis

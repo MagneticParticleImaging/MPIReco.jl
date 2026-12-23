@@ -6,6 +6,7 @@ using Test
 using Scratch
 using ImageMagick
 using ImageQualityIndexes
+using ImageCore: Gray, colorview
 using LazyArtifacts
 using Unitful
 using Tomograms

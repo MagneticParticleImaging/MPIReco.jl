@@ -34,7 +34,7 @@ calibSize(sf), acqNumFGFrames(sf), acqNumBGFrames(sf)
 # [`getSF`](@ref) reads the rows of selected frequency components with their grid. In this form, the
 # rows are the columns of the array in memory:
 
-using MPIReco.ImageUtils: complexColoring
+using ImageUtils: complexColoring
 using MPIReco: calibSNR
 snr = calibSNR(sf)[:, 1:2, 1]
 order = mixingFactors(sf)[:, 4]
