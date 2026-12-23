@@ -7,7 +7,7 @@
 # result can be compared with the true images.
 
 using MPIReco, Random
-using Tomograms: Tomogram, axiscoords, geometry
+using MPIReco.Tomograms: Tomogram, axiscoords, geometry
 include(joinpath(pkgdir(MPIReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
@@ -28,7 +28,7 @@ calibSize(resovist), calibSize(perimag)
 
 params = (; SNRThresh=5, minFreq=80e3, recChannels=1:2, tfCorrection=false, iterations=50, penalties=L2(0.01f0))
 algo = build(MPIRecoPlan("SinglePatch"; sf, params...))
-size(algo.model.operator)
+size(algo.imaging.operator)
 
 # ## Simulating a measurement
 #
@@ -41,7 +41,7 @@ truth = zeros(Float32, 30, 30, 1, 2)
 truth[:, :, 1, 1] = disk(-5, 3) + disk(4, 5)   # Resovist
 truth[:, :, 1, 2] = disk(4, -4)                # Perimag
 
-u = algo.model.operator * ComplexF32.(vec(truth))
+u = algo.imaging.operator * ComplexF32.(vec(truth))
 u .+= 0.01f0 * maximum(abs, u) .* complex.(randn(Xoshiro(1), Float32, length(u)), randn(Xoshiro(2), Float32, length(u)));
 
 # ## Separating the tracers

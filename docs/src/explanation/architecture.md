@@ -11,14 +11,14 @@ for the rest. This page describes what each package does and how MPIReco itself 
 | [Tomograms.jl](https://github.com/JuliaImageRecon/Tomograms.jl) | the image with its grid (`Tomogram`) |
 | [RegularizedLeastSquares.jl](https://github.com/JuliaImageRecon/RegularizedLeastSquares.jl) | the solvers, and the computations behind the penalties |
 | [LinearOperatorCollection.jl](https://github.com/JuliaImageRecon/LinearOperatorCollection.jl) | general operators, such as weights and transforms |
-| [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl) | inverse problems for any modality: an operator, data, penalties and constraints |
+| [TomographicProblems.jl](https://github.com/JuliaImageRecon/TomographicProblems.jl) | inverse problems for any modality: an operator, data, penalties and constraints |
 | [AbstractImageReconstruction.jl](https://github.com/JuliaImageRecon/AbstractImageReconstruction.jl) | reconstruction algorithms with nested parameters, and plans that store them |
 | MPIReco.jl | MPI operators, preprocessing, and the reconstructions as plans |
 
-MRIReco.jl builds on Tomograph.jl and AbstractImageReconstruction.jl in the same way, so the
+MRIReco.jl builds on TomographicProblems.jl and AbstractImageReconstruction.jl in the same way, so the
 reconstructions of both packages are configured alike.
 
-`using MPIReco` also exports the names of MPIFiles.jl, RegularizedLeastSquares.jl, Tomograph.jl and
+`using MPIReco` also exports the names of MPIFiles.jl, RegularizedLeastSquares.jl, TomographicProblems.jl and
 AbstractImageReconstruction.jl. The functions of Tomograms.jl are loaded with `using Tomograms`.
 
 ## How MPIReco is organized
@@ -26,7 +26,10 @@ AbstractImageReconstruction.jl. The functions of Tomograms.jl are loaded with `u
 - **`MPIOperators`** contains the operators that map an image to a measurement: system matrices read
   from calibrations ([`getSF`](@ref)), their compression, and the [`MultiPatchOperator`](@ref)
   ([Imaging Operators](@ref)).
-- **`Iterative`** states the reconstruction as a problem of Tomograph.jl, from an operator and an
+- **`Measurements`** contains the processing of measurements beyond the reading of MPIFiles.jl: the
+  compensation of a periodic motion, which turns the periods of a measurement into frames of the
+  states of the motion ([Periodic Motion](@ref)).
+- **`Iterative`** states the reconstruction as a problem of TomographicProblems.jl, from an operator and an
   array ([`ImagingModel`](@ref), [`MPIProblem`](@ref)). It knows neither files nor plans.
 - **The algorithms** connect the operators and the problem with the files. Their
   parameters describe the steps, and the plans give them names.
@@ -42,7 +45,7 @@ Most plans describe the algorithm [`IterativeReconstruction`](@ref) and differ i
 2. `model` selects the frequency components and loads the system matrix.
 3. `weighting` computes the weights of the rows.
 4. `pre` loads the same frequency components of the measurement, corrects the background and averages.
-5. `solverParams` solves for the image with the penalties and constraints.
+5. `reco` solves for the image with the penalties and constraints.
 
 The first three steps do not depend on the measurement. They run once, when the algorithm is built,
 so that an algorithm can reconstruct many measurements. Multi-patch reconstructions are the

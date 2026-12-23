@@ -40,7 +40,8 @@ Subtracts the mean of the frames `bgFrames` of the measurement `emptyMeas`.
   bgFrames::Union{Vector{Int64}, UnitRange{Int64}} = [1]
 end
 (params::SimpleExternalBackgroundCorrectionParameters)(::Type{<:AbstractMPIRecoAlgorithm}, u::AbstractArray, freqs, frames; kwargs...) =
-  u .- meanbackground(params.emptyMeas, params.bgFrames, freqs; kwargs...)
+  u .- getMeasurementsFD(params.emptyMeas, false; kwargs..., bgCorrection = false, frames = params.bgFrames,
+                         numAverages = length(params.bgFrames), frequencies = freqs)
 
 export LinearInterpolatedExternalBackgroundCorrectionParameters
 """
@@ -57,11 +58,11 @@ end
 function (params::LinearInterpolatedExternalBackgroundCorrectionParameters)(::Type{<:AbstractMPIRecoAlgorithm}, u::AbstractArray, freqs, frames; kwargs...)
   start, stop = mean(params.bgFrames), mean(params.bgFramesPost)
   start == stop && throw(ArgumentError("bgFrames and bgFramesPost have the same mean, the background can't be interpolated"))
-  before = meanbackground(params.emptyMeas, params.bgFrames, freqs; kwargs...)
-  after = meanbackground(params.emptyMeas, params.bgFramesPost, freqs; kwargs...)
+  (; emptyMeas, bgFrames, bgFramesPost) = params
+  before = getMeasurementsFD(emptyMeas, false; kwargs..., bgCorrection = false, frames = bgFrames,
+                             numAverages = length(bgFrames), frequencies = freqs)
+  after = getMeasurementsFD(emptyMeas, false; kwargs..., bgCorrection = false, frames = bgFramesPost,
+                            numAverages = length(bgFramesPost), frequencies = freqs)
   alpha = real(eltype(u)).(reshape((frames .- start) ./ (stop - start), 1, 1, :))
   return u .- (1 .- alpha) .* before .- alpha .* after
 end
-
-meanbackground(file, frames, freqs; kwargs...) =
-  getMeasurementsFD(file, false; kwargs..., bgCorrection = false, frames, numAverages = length(frames), frequencies = freqs)

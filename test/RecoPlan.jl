@@ -41,18 +41,37 @@
     @test expected != reco(:relTol => 1f-6)
   end
 
+  @testset "Grid of the calibration" begin
+    sf = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
+    plan = MPIRecoPlan("SinglePatch"; sf, SNRThresh = 5, minFreq = 80e3)
+    model(gridding) = build(setAll!(plan, :gridding, gridding)).imaging
+    reference = model(NoGridding())
+    for gridding in (SystemMatrixGriddingParameter(), RecoPlan(SystemMatrixGriddingParameter),
+                     SystemMatrixGriddingParameter(sf))
+      @test model(gridding).geometry == reference.geometry
+      @test model(gridding).operator == reference.operator
+    end
+    # a value that is set, the others are those of the calibration
+    coarse = model(SystemMatrixGriddingParameter(; gridsize = [22, 22, 1])).geometry
+    @test size(coarse) == (22, 22, 1)
+    @test collect(size(coarse) .* spacing(coarse)) ≈ collect(size(reference.geometry) .* spacing(reference.geometry))
+    # stored and loaded
+    plan = MPIRecoPlan("SinglePatch"; gridsize = [22, 22, 1])
+    loaded = loadPlan(IOBuffer(sprint(savePlan, plan)), MPI())
+    @test loaded.model.gridding.gridsize == [22, 22, 1]
+  end
+
   @testset "Storing Penalties and Constraints" begin
     function storeload(plan)
       io = IOBuffer()
-      savePlan(io, plan; field_style = MPIRecoStyle())
+      savePlan(io, plan)
       seekstart(io)
-      return MPIReco.loadRecoPlan(io, getRecoPlanModules())
+      return loadPlan(io, MPI())
     end
     penalties = [L2(0.5), L1(0.1), TV(0.1), TV(0.2; dims = (:x, :y), iterationsTV = 5), L21(0.3; dims = :contrast),
-                 Nuclear(0.1; dims = :contrast), LLR(0.1; block = (x = 4, y = 2), randshift = false), OnPart(:particles, L2(0.1)),
-                 L2Regularization(0.5)]
-    terms = [RealProjection(), PositiveProjection(), OnPart((:particles, :background), PositiveProjection()), Projection(abs)]
-    regularization(plan) = storeload(plan).parameter.solverParams.regParams
+                 Nuclear(0.1; dims = :contrast), LLR(0.1; block = (x = 4, y = 2), randshift = false), OnPart(:particles, L2(0.1))]
+    terms = [RealProjection(), PositiveProjection(), OnPart((:particles, :background), PositiveProjection())]
+    regularization(plan) = storeload(plan).reco.regParams
     plan = MPIRecoPlan("SinglePatch"; penalties, constraints = CustomConstraintParameters(terms))
     @test regularization(plan).penalties == penalties
     @test regularization(plan).constraints.terms == terms
@@ -67,11 +86,16 @@
     # An operator can't be stored
     setAll!(plan, :penalties, [Transformed(ones(2, 2), L1(0.1))])
     @test_throws ArgumentError storeload(plan)
+    # Nor a regularization of RegularizedLeastSquares
+    setAll!(plan, :penalties, [L2Regularization(0.5)])
+    @test_throws ArgumentError storeload(plan)
   end
 
   @testset "Plans" begin
-    for name in getRecoPlanList()
-      @test MPIRecoPlan(replace(name, ".toml" => "")) isa RecoPlan
+    for name in plannames(MPI())
+      @test MPIRecoPlan(name) isa RecoPlan
     end
+    @test testplans(MPI())
+    @test occursin("version = \"0.1.0\"", sprint(savePlan, MPIRecoPlan("SinglePatch")))
   end
 end

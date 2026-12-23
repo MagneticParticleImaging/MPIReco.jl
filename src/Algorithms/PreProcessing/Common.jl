@@ -30,18 +30,23 @@ Loads the frequency components of a measurement. By default, all frames without 
   loadasreal::Bool = false
 end
 
-function (params::CommonPreProcessingParameters)(algoT::Type{<:AbstractMPIRecoAlgorithm}, f::MPIFile, frequencies::Union{Vector{CartesianIndex{2}}, Nothing} = nothing)
+@cached :shared function (params::CommonPreProcessingParameters)(
+    algoT::Type{<:AbstractMPIRecoAlgorithm}, f::MPIFile, frequencies::Union{Vector{CartesianIndex{2}}, Nothing} = nothing)
   @debug "Loading the measurement" file = filepath(f) params.frames params.numAverages
   return MPIMeasurement(loadmeasurement(params, algoT, f, frequencies); frametime = frametime(f, params.numAverages))
 end
 
-# the time from a frame to the next in seconds
+"""
+    MPIReco.frametime(f::MPIFile, numAverages = 1)
+
+The time in seconds from a frame of `f` to the next after averaging `numAverages` frames.
+"""
 frametime(f::MPIFile, numAverages = 1) = acqNumAverages(f) * dfCycle(f) * numAverages
 
 # the frequency components of the measurement with the dimensions component, period and frame, without the background
 function loadmeasurement(params::CommonPreProcessingParameters, algoT, f::MPIFile, freqs)
   bg = params.measBGCorrection
-  frames = measurementframes(params, f)
+  frames = something(params.frames, 1:(params.neglectBGFrames ? acqNumFGFrames(f) : acqNumFrames(f)))
   internal = bg isa InternalBackgroundCorrectionParameters
   u = getMeasurementsFD(f, params.neglectBGFrames; loadingkwargs(params, f)..., frames, params.numAverages, frequencies = freqs,
                         bgCorrection = internal, (internal ? (; bg.interpolateBG) : (;))...)
@@ -49,7 +54,6 @@ function loadmeasurement(params::CommonPreProcessingParameters, algoT, f::MPIFil
   frames = [mean(group) for group in Iterators.partition(frames, params.numAverages)]
   return bg(algoT, u, freqs, frames; loadingkwargs(params, f)...)
 end
-measurementframes(params, f) = something(params.frames, 1:(params.neglectBGFrames ? acqNumFGFrames(f) : acqNumFrames(f)))
 # the keywords of getMeasurementsFD that a background measurement shares with the measurement
 loadingkwargs(params::CommonPreProcessingParameters, f) =
   (; params.numPeriodAverages, params.numPeriodGrouping, params.spectralLeakageCorrection, params.loadasreal,

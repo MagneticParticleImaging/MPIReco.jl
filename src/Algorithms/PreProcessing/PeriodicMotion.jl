@@ -26,7 +26,8 @@ The system matrices of the model are those of the patches of the measurement, in
   sf::MultiMPIFile
 end
 
-function (params::PeriodicMotionPreProcessing)(::Type{<:AbstractMPIRecoAlgorithm}, f::MPIFile, freqs = nothing)
+@cached :shared function (params::PeriodicMotionPreProcessing)(::Type{<:AbstractMPIRecoAlgorithm}, f::MPIFile,
+                                                               freqs = nothing)
   @debug "Loading the measurement of a periodic motion" file = filepath(f) params.frames
   bg = params.measBGCorrection
   frames = something(params.frames, 1:acqNumFrames(f))

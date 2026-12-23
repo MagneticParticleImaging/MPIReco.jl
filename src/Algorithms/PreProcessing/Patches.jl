@@ -9,12 +9,15 @@ position. The result has a value per patch, for a [`MultiPatchParameters`](@ref)
   pre::P = CommonPreProcessingParameters()
 end
 
-function (params::PatchPreProcessingParameters)(algoT::Type{<:AbstractMPIRecoAlgorithm}, f::MPIFile, freqs = nothing)
+@cached :shared function (params::PatchPreProcessingParameters)(algoT::Type{<:AbstractMPIRecoAlgorithm}, f::MPIFile,
+                                                                freqs = nothing)
   (; pre) = params
   bg = pre.measBGCorrection
   @debug "Loading the multi-patch measurement" file = filepath(f) pre.frames pre.numAverages
   # An external background is subtracted from the patches
-  fgpre = bg isa ExternalBackgroundCorrection ? withoutcorrection(pre) : pre
+  fgpre = bg isa ExternalBackgroundCorrection ?
+    fromKwargs(CommonPreProcessingParameters; toKwargs(pre; flatten = DataType[])...,
+               measBGCorrection = NoBackgroundCorrectionParameters()) : pre
   u = loadmeasurement(fgpre, algoT, f, freqs)
   periods = unflattenOffsetFieldShift(ffPos(f))
   upatch = similar(u, size(u, 1), length(periods), size(u, 3))
@@ -26,13 +29,16 @@ function (params::PatchPreProcessingParameters)(algoT::Type{<:AbstractMPIRecoAlg
   end
   return MPIMeasurement(upatch; patches = PatchGeometry(f, first.(periods)), frametime = frametime(f, pre.numAverages))
 end
-withoutcorrection(pre::CommonPreProcessingParameters) =
-  fromKwargs(CommonPreProcessingParameters; toKwargs(pre; flatten = DataType[])..., measBGCorrection = NoBackgroundCorrectionParameters())
 
 # the patches that are measured in the given periods
 PatchGeometry(f::MPIFile, periods) = PatchGeometry(ffPos(f)[:, periods], acqGradient(f)[:, :, 1, periods])
 
-# subtracts the mean of the periods of each patch of the background measurement
+"""
+    MPIReco.patchbackground(bg::ExternalBackgroundCorrection, u, freqs; kwargs...)
+
+The multi-patch measurement `u`, with a value per patch, without the background of `bg`: the mean of the periods of
+each patch of the background measurement. `kwargs` are the keywords of `getMeasurementsFD`.
+"""
 function patchbackground(bg::SimpleExternalBackgroundCorrectionParameters, u, freqs; kwargs...)
   empty = getMeasurementsFD(bg.emptyMeas, false; kwargs..., bgCorrection = false, frames = bg.bgFrames, frequencies = freqs)
   numperiods = acqNumPeriodsPerPatch(bg.emptyMeas)

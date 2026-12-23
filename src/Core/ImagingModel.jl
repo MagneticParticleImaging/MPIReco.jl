@@ -27,19 +27,14 @@ struct ImagingModel{A, G <: Union{Nothing, GridGeometry}, B, F}
     return new{A, G, B, F}(operator, geometry, basis, frequencies)
   end
 end
-ImagingModel(operator; grid = nothing, space = nothing, basis = nothing, frequencies = nothing) =
-  ImagingModel(operator, gridgeometry(grid, space), basis, frequencies)
-
-# So that a cache finds the copy of a model on a device, although every algorithm wraps the cached operator in a new model:
-# the operator by identity, as its contents are large. The basis is left out, it can be a new operator each time.
-Base.hash(model::ImagingModel, h::UInt) =
-  hash(objectid(model.operator), hash(model.geometry, hash(model.frequencies, hash(:ImagingModel, h))))
-
-gridgeometry(::Nothing, space) = nothing
-gridgeometry(grid::RegularGridPositions, space) = GridGeometry(grid; space)
-gridgeometry(grid::RegularGridPositions, ::Nothing) = GridGeometry(grid)
-gridgeometry(grid::GridGeometry, ::Nothing) = grid
-gridgeometry(grid::GridGeometry, space) = throw(ArgumentError("a GridGeometry has a space, give the grid without `space`"))
+function ImagingModel(operator; grid = nothing, space = nothing, basis = nothing, frequencies = nothing)
+  if grid isa GridGeometry && !isnothing(space)
+    throw(ArgumentError("a GridGeometry has a space, give the grid without `space`"))
+  elseif grid isa RegularGridPositions
+    grid = isnothing(space) ? GridGeometry(grid) : GridGeometry(grid; space)
+  end
+  return ImagingModel(operator, grid, basis, frequencies)
+end
 
 """
     VoxelDomain(numvoxels, numframes)

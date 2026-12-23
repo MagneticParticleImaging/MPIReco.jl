@@ -6,12 +6,12 @@ Supertype of the parameters that build the [`ImagingModel`](@ref) of an [`Iterat
 [`DenseSystemMatrixParameters`](@ref), [`SparseSystemMatrixParameters`](@ref) and [`MultiPatchParameters`](@ref). A
 subtype implements
 
-    MPIReco.frequencies(params, algoT) -> frequencies
+    MPIReco.frequencies(params, algoT) -> Vector{CartesianIndex{2}} or nothing
     (params)(algoT, frequencies, solver) -> ImagingModel
 
 for an algorithm type `algoT <: AbstractMPIRecoAlgorithm` and a solver type of RegularizedLeastSquares.jl. `frequencies`
-are the components to load from the measurement, or `nothing` for all. The model is built in host memory, once with the
-algorithm. If it depends on the positions of the patches of a measurement, the subtype implements
+are the components to load from the measurement, or `nothing` for all. The model is built in host memory, once when the
+algorithm is constructed. If it depends on the positions of the patches of a measurement, the subtype implements
 
     MPIReco.needsmeasurement(params) = true
     (params)(algoT, frequencies, solver, patches::PatchGeometry) -> ImagingModel
@@ -25,16 +25,12 @@ the calibration file, for steps that use its noise, and the move of the model to
 """
 abstract type AbstractImagingModelParameters <: AbstractMPIRecoParameters end
 
-frequencies(params::AbstractUtilityReconstructionParameters{<:AbstractImagingModelParameters}, algoT) =
-  frequencies(unwrap(params), algoT)
-
 """
     calibration(params::AbstractImagingModelParameters)
 
 The calibration file of an imaging model, or `nothing`.
 """
 calibration(params::AbstractImagingModelParameters) = hasproperty(params, :sf) ? params.sf : nothing
-calibration(params::AbstractUtilityReconstructionParameters) = calibration(unwrap(params))
 
 function (params::AbstractImagingModelParameters)(::Type{<:AbstractMPIRecoAlgorithm}, model::ImagingModel,
                                                   arrayType::Type{<:AbstractArray})

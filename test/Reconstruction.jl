@@ -29,12 +29,6 @@
   exportImage(joinpath(imgdir, "Reconstruction1.png"), Array(c1[1,:,:,1,1]))
   @test compareImg("Reconstruction1.png")
 
-  if testDistributed
-    db = DMPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"), worker = 1)
-    c2 = reconstruct("SinglePatch", db; params...)
-    @test isapprox(parent(c1), parent(c2))
-  end
-  
   # with interpolation
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=[100,100,1], fov = calibFov(bSF))
   c3 = reconstruct("SinglePatch", b; params...)
@@ -112,7 +106,7 @@
 
   c10a = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = WhiteningWeightingParameters(whiteningMeas = bSF))
   c10b = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = CompositeWeightingParameters([WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()]))
-  c10c = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = CompositeWeightingParameters(map(ProcessResultCache, [WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()])))
+  c10c = reconstruct("SinglePatch", b; params..., penalties = [L2(0.0)], weighting = CompositeWeightingParameters([WhiteningWeightingParameters(whiteningMeas = bSF), RowNormWeightingParameters()]))
   @test isapprox(parent(c9a), parent(c9b))
   @test isapprox(parent(c10b), parent(c10c))
 

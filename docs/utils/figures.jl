@@ -2,7 +2,7 @@
 
 using CairoMakie, LazyArtifacts
 using CairoMakie: Axis   # ImageUtils exports another `Axis`
-import Tomograms
+import MPIReco.Tomograms
 
 # the folder with the files of the examples
 const datadir = artifact"data"

@@ -1,6 +1,6 @@
 @testset "Plan Caching" begin
-  emptyRecoCache!()
-  @test isempty(MPIReco.recoPlans)
+  emptycaches!(MPI())
+  @test isempty(MPIReco.PLANS.plans)
 
   bSF = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
   b = MPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"))
@@ -25,33 +25,23 @@
 
   # Default is no caching
   reconstruct("SinglePatch", b; params...)
-  @test isempty(MPIReco.recoPlans)
+  @test isempty(MPIReco.PLANS.plans)
 
   # Enable caching
-  reconstruct("SinglePatch", b, true; params...)
-  @test !isempty(MPIReco.recoPlans)
+  reconstruct("SinglePatch", b; cache = true, params...)
+  @test !isempty(MPIReco.PLANS.plans)
 
   # Cache clearing (Kinda hacky because the testset depends on this already)
-  emptyRecoCache!()
-  @test isempty(MPIReco.recoPlans)
-
-  # Distributed
-  if testDistributed
-    db = DMPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"), worker = 1)
-    reconstruct("SinglePatch", db; params...)
-    @test isempty(MPIReco.recoPlans)
-
-    reconstruct("SinglePatch", db, true; params...)
-    @test !isempty(MPIReco.recoPlans)
-  end
+  emptycaches!(MPI())
+  @test isempty(MPIReco.PLANS.plans)
 
   # Test that repeated reconstructions result in same result
-  c1 = reconstruct("SinglePatch", b, true; params...)
-  c2 = reconstruct("SinglePatch", b, true; params...)
+  c1 = reconstruct("SinglePatch", b; cache = true, params...)
+  c2 = reconstruct("SinglePatch", b; cache = true, params...)
   @test isapprox(parent(c1), parent(c2))
   # Test changed reconstructions don't result in same result
-  c1 = reconstruct("SinglePatch", b, true; params..., SNRThresh = 5)
-  c2 = reconstruct("SinglePatch", b, true; params..., SNRThresh = 2)
+  c1 = reconstruct("SinglePatch", b; cache = true, params..., SNRThresh = 5)
+  c2 = reconstruct("SinglePatch", b; cache = true, params..., SNRThresh = 2)
   @test !isapprox(parent(c1), parent(c2))
   # Including weights
   plan = MPIRecoPlan("SinglePatch"; params...)
@@ -92,13 +82,15 @@ end
     @test steps("Loading the measurement") == 1
     @test steps("Loading the system matrix") == 1
 
-    changes = (:penalties => [L2(0.5f0)], :iterations => 3, :enforcePositive => false, :solver => CGNR)
+    # Kaczmarz has another layout of the system matrix than CGNR, and CGNR the same as FISTA
+    changes = (:penalties => [L2(0.5f0)], :iterations => 3, :enforcePositive => false,
+               :solver => CGNR, :solver => FISTA)
     for (name, value) in changes
       setAll!(plan, name, value)
       c2, steps = run()
       @test steps("Solving") == 1
       @test steps("Loading the measurement") == 0
-      @test steps("Loading the system matrix") == 0
+      @test steps("Loading the system matrix") == (value === CGNR)
       # a reused step gives the same image as a new plan
       fresh = MPIRecoPlan("SinglePatch"; params..., Iterators.takewhile(!=(name => value), changes)..., name => value)
       @test parent(c2) ≈ parent(reconstruct(build(fresh), b))
@@ -116,6 +108,19 @@ end
     _, steps = countsteps(() -> reconstruct(build(plan), MPIFile(files[2])))
     @test steps("Loading the measurement") == 1
     @test steps("Loading the system matrix") == 0
+  end
+
+  @testset "Other frequencies of the same number" begin
+    plan = MPIRecoPlan("SinglePatch"; params..., solver = CGNR, arrayType = JLArray)
+    frequencies = build(plan).frequencies
+    halves = (frequencies[1:end÷2], frequencies[end-end÷2+1:end])
+    first_, second = map(halves) do freqIndices
+      setAll!(plan, :freqFilter, DirectSelectionFrequencyFilterParameters(; freqIndices))
+      build(plan).imaging
+    end
+    @test size(first_.operator) == size(second.operator)
+    @test Array(first_.operator) != Array(second.operator)
+    @test second.frequencies == halves[2]
   end
 
   @testset "Multi-patch" begin
@@ -136,10 +141,16 @@ end
     setAll!(plan, :penalties, [L2(0.5f0)])
     algo2, steps = countsteps(() -> build(plan))
     @test steps("Moving the system matrix") == 0
-    @test algo2.model.operator === algo.model.operator
+    @test algo2.imaging.operator === algo.imaging.operator
     setAll!(plan, :SNRThresh, 2)
     algo3, steps = countsteps(() -> build(plan))
     @test steps("Moving the system matrix") == 1
-    @test size(algo3.model.operator) != size(algo.model.operator)
+    @test size(algo3.imaging.operator) != size(algo.imaging.operator)
+    # an algorithm in host memory takes the matrix of the host, and the copy stays
+    setAll!(plan, :arrayType, Array)
+    algo4, steps = countsteps(() -> build(plan))
+    @test steps("Moving the system matrix") == steps("Loading the system matrix") == 0
+    @test algo4.imaging.operator isa Array
+    @test Array(algo3.imaging.operator) == algo4.imaging.operator
   end
 end

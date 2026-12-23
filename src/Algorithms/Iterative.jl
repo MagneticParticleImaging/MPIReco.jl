@@ -1,129 +1,125 @@
-export IterativeParameters
+export IterativeReconstruction
 """
-    IterativeParameters(; model, pre = CommonPreProcessingParameters(), weighting = NoWeightingParameters(),
-                        bgEstimation = NoBackgroundEstimationParameters(), solverParams = LeastSquaresSolverParameter(),
-                        arrayType = Array)
+    IterativeReconstruction(; model, pre = CommonPreProcessingParameters(), weighting = NoWeightingParameters(),
+                            bgEstimation = NoBackgroundEstimationParameters(),
+                            reco = LeastSquaresSolverParameter(), arrayType = Array)
 
-The steps of an [`IterativeReconstruction`](@ref):
+Reconstructs images with a solver for a linear model of the measurement, in the steps
 
 * `pre` loads and processes the measurement, an [`AbstractMPIPreProcessingParameters`](@ref).
 * `model` builds the operator and the grid of the image, an [`AbstractImagingModelParameters`](@ref).
 * `weighting` gives a weight per row of the operator, an [`AbstractWeightingParameters`](@ref).
 * `bgEstimation` adds a background to the unknown, an [`AbstractBackgroundEstimationParameters`](@ref).
-* `solverParams` solves for the images, an [`AbstractSolverParameters`](@ref) with the penalties and constraints.
+* `reco` solves for the images, an [`AbstractSolverParameters`](@ref) with the penalties and constraints.
 
-`arrayType` is the array type of the solver, such as `CuArray`. `pre`, `model` and `weighting` can be inside of a
-`ProcessResultCache`.
+`arrayType` is the array type of the solver, such as `CuArray`. `reconstruct(algo, data)` takes an `MPIFile`, and
+gives a `Tomogram` with the dimensions contrast, x, y, z and time. It also takes an array with the dimensions
+frequency component, patch and frame, as the preprocessing gives it, if the model does not depend on the measurement.
+
+Steps that do not depend on the measurement run once, when the algorithm is constructed. After that, `algo.frequencies`,
+`algo.imaging` and `algo.weights` hold the frequency components, the [`ImagingModel`](@ref) in the memory of
+`arrayType` and the weights. A model that depends on the measurement, such as that of [`MultiPatchParameters`](@ref),
+is built by `reconstruct`; then `algo.imaging` is `nothing`. Loading the measurement and the system matrix are cached
+steps, so a change of the solver does not read the files again.
 """
-@parameter struct IterativeParameters{PR <: AbstractMPIPreProcessingParameters, M <: AbstractImagingModelParameters,
-                                      W <: AbstractWeightingParameters, B <: AbstractBackgroundEstimationParameters,
-                                      S <: AbstractSolverParameters, arrT <: AbstractArray} <: AbstractMPIRecoParameters
-  pre::Union{PR, AbstractUtilityReconstructionParameters{PR}} = CommonPreProcessingParameters()
-  model::Union{M, AbstractUtilityReconstructionParameters{M}}
-  weighting::Union{W, AbstractUtilityReconstructionParameters{W}} = NoWeightingParameters()
+@reconstruction struct IterativeReconstruction{PR <: AbstractMPIPreProcessingParameters,
+                                               M <: AbstractImagingModelParameters, W <: AbstractWeightingParameters,
+                                               B <: AbstractBackgroundEstimationParameters,
+                                               S <: AbstractSolverParameters, arrT <: AbstractArray} <:
+                       AbstractMPIRecoAlgorithm
+  pre::PR = CommonPreProcessingParameters()
+  model::M
+  weighting::W = NoWeightingParameters()
   bgEstimation::B = NoBackgroundEstimationParameters()
-  solverParams::S = LeastSquaresSolverParameter()
+  reco::S = LeastSquaresSolverParameter()
   arrayType::Type{arrT} = Array
+  "Frequency components of the model, or `nothing` for all"
+  @state frequencies::Union{Nothing, Vector{CartesianIndex{2}}}
+  "Model in the memory of `arrayType`, or `nothing` if it depends on the measurement"
+  @state imaging::Union{Nothing, ImagingModel}
+  "Weights of the rows of the operator, or `nothing`"
+  @state weights::Union{Nothing, AbstractVector}
+  "Background in the memory of `arrayType`, or `nothing`"
+  @state background::Union{Nothing, BackgroundModel}
 end
 
-export IterativeReconstruction
+function AbstractImageReconstruction.initstate(::Type{<:IterativeReconstruction}, steps)
+  (; arrayType) = steps
+  freqs = frequencies(steps.model, IterativeReconstruction)
+  background = adapt(arrayType, steps.bgEstimation(IterativeReconstruction, freqs))
+  if needsmeasurement(steps.model)
+    return (; frequencies = freqs, imaging = nothing, weights = nothing, background)
+  end
+  model = steps.model(IterativeReconstruction, freqs, solvertype(steps.reco))
+  weights = needsmeasurement(steps.weighting) ? nothing : modelweights(steps, model)
+  imaging = arrayType <: Array ? model : steps.model(IterativeReconstruction, model, arrayType)
+  return (; frequencies = freqs, imaging, weights, background)
+end
+
+function AbstractImageReconstruction.perform(algo::IterativeReconstruction,
+                                             data::Union{MPIFile, AbstractArray{<:Number}})
+  measurement = algo.pre(algo, data)
+  model = algo.model(algo, measurement)
+  weights = algo.weighting(algo, model, measurement)
+  images = algo.reco(algo, model, measurement, weights, algo.background)
+  return recoimage(images; recometa(data)...)
+end
+
+# The steps for an algorithm: they return what the algorithm holds, or call the method for its type
+
+function (params::AbstractMPIPreProcessingParameters)(algo::IterativeReconstruction, data::MPIFile)
+  (; data, patches, frametime) = params(IterativeReconstruction, data, algo.frequencies)
+  return MPIMeasurement(adapt(algo.arrayType, data), patches, frametime)
+end
+(params::AbstractMPIPreProcessingParameters)(algo::IterativeReconstruction, data::AbstractArray{<:Number}) =
+  MPIMeasurement(adapt(algo.arrayType, data))
+
+function (params::AbstractImagingModelParameters)(algo::IterativeReconstruction, measurement::MPIMeasurement)
+  needsmeasurement(params) || return algo.imaging
+  model = hostmodel(algo, measurement)
+  return algo.arrayType <: Array ? model : params(IterativeReconstruction, model, algo.arrayType)
+end
+
+function (params::AbstractWeightingParameters)(algo::IterativeReconstruction, model::ImagingModel,
+                                               measurement::MPIMeasurement)
+  needsmeasurement(algo.model) || needsmeasurement(params) || return algo.weights
+  model = algo.arrayType <: Array ? model : hostmodel(algo, measurement)
+  return needsmeasurement(params) ? modelweights(algo, model, measurement) : modelweights(algo, model)
+end
+
 """
-    IterativeReconstruction(params::IterativeParameters)
+    MPIReco.hostmodel(algo::IterativeReconstruction, measurement::MPIMeasurement)
 
-Reconstructs images with a solver for a linear model of the measurement. `reconstruct(algo, data)` takes an `MPIFile`, and
-gives a `Tomogram` with the dimensions contrast, x, y, z and time. It also takes an array with the dimensions frequency
-component, patch and frame, as the preprocessing gives it, if the model does not depend on the measurement.
-
-Steps that do not depend on the measurement run once, when the algorithm is built. After that, `algo.frequencies`,
-`algo.model` and `algo.weights` hold the frequency components, the [`ImagingModel`](@ref) and the weights. A model that
-depends on the measurement, such as that of [`MultiPatchParameters`](@ref), is set by `reconstruct`.
+The [`ImagingModel`](@ref) for `measurement` in host memory, from which the weights are computed.
 """
-@reconstruction constructor = false mutable struct IterativeReconstruction{P <: IterativeParameters} <: AbstractMPIRecoAlgorithm
-  @parameter params::P
-  frequencies::Any
-  background::Union{Nothing, BackgroundModel}
-  model::Union{Nothing, ImagingModel}
-  weights::Union{Nothing, AbstractVector}
-end
-
-function IterativeReconstruction(params::IterativeParameters)
-  freqs = frequencies(params.model, IterativeReconstruction)
-  background = params.bgEstimation(IterativeReconstruction, freqs)
-  algo = IterativeReconstruction{typeof(params)}(params, freqs, background, nothing, nothing, @reconstruction_internals IterativeReconstruction)
-  if !needsmeasurement(params.model)
-    setmodel!(algo, params.model(IterativeReconstruction, freqs, solvertype(params.solverParams)))
+function hostmodel(algo::IterativeReconstruction, measurement::MPIMeasurement)
+  solver = solvertype(algo.reco)
+  needsmeasurement(algo.model) || return algo.model(IterativeReconstruction, algo.frequencies, solver)
+  if isnothing(measurement.patches)
+    throw(ArgumentError("$(nameof(typeof(algo.model))) needs the patch positions of the measurement: an MPIFile " *
+                        "with a preprocessing that gives a value per patch, such as PatchPreProcessingParameters"))
   end
-  return algo
+  return algo.model(IterativeReconstruction, algo.frequencies, solver, measurement.patches)
 end
 
-function (params::IterativeParameters)(algo::IterativeReconstruction, data::Union{MPIFile, AbstractArray{<:Number}})
-  measurement = preprocess(algo, data)
-  return recoimage(solveimages(algo, measurement); recometa(data)...)
-end
-(params::IterativeParameters)(algo::IterativeReconstruction, data) = throw(wrongdata(data))
-wrongdata(data) = ArgumentError("a reconstruction takes an MPIFile, such as MPIFile(\"measurement.mdf\"), or an array of " *
-                                "frequency components, got $(typeof(data))")
+"""
+    MPIReco.modelweights(steps, model::ImagingModel, measurement...)
 
-recometa(data::MPIFile) = (; meta = MDFRecoMetadata(data))
-recometa(data::AbstractArray) = (;)
-
-# Takes a model in host memory. The weights are computed there too: hashes of arrays on a GPU are expensive, and caches
-# of the weights need them.
-function setmodel!(algo::IterativeReconstruction, model::ImagingModel)
-  (; params) = algo
-  if !needsmeasurement(params.weighting)
-    algo.weights = modelweights(algo, model)
-  end
-  algo.model = params.arrayType <: Array ? model : params.model(IterativeReconstruction, model, params.arrayType)
-  T = eltype(model.operator)
-  if !isnothing(algo.background)
-    dictionary = adapt(params.arrayType, convert(Matrix{T}, algo.background.dictionary))
-    algo.background = BackgroundModel(dictionary, algo.background.weight)
-  end
-  return algo
-end
-function modelweights(algo::IterativeReconstruction, model::ImagingModel, measurement...)
-  (; weighting, arrayType) = algo.params
-  weights = weighting(IterativeReconstruction, model.frequencies, model.operator, calibration(algo.params.model), measurement...)
+The weights of the rows of `model`, a model in host memory, with the precision of its operator and in the memory of
+`steps.arrayType`, or `nothing`. `steps` is an [`IterativeReconstruction`](@ref) or its fields.
+"""
+function modelweights(steps, model::ImagingModel, measurement...)
+  (; weighting, arrayType) = steps
+  weights = weighting(IterativeReconstruction, model.frequencies, model.operator, calibration(steps.model),
+                      measurement...)
   return isnothing(weights) ? nothing : adapt(arrayType, map(real(eltype(model.operator)), weights))
 end
 
-# the measurement in the memory and with the element type of the model, which is built now if it depends on the measurement
-function preprocess(algo::IterativeReconstruction, data::MPIFile)
-  (; params, frequencies) = algo
-  # Not `algo` or its full type: a cache of `pre` would miss after a change of any other parameter, such as the solver
-  measurement = params.pre(IterativeReconstruction, data, frequencies)
-  if needsmeasurement(params.model)
-    if isnothing(measurement.patches)
-      throw(ArgumentError("$(nameof(typeof(unwrap(params.model)))) needs a preprocessing that gives a value per patch, " *
-                          "such as PatchPreProcessingParameters"))
-    end
-    setmodel!(algo, params.model(IterativeReconstruction, frequencies, solvertype(params.solverParams), measurement.patches))
-  end
-  return modelmeasurement(algo, measurement)
-end
-function preprocess(algo::IterativeReconstruction, data::AbstractArray)
-  if needsmeasurement(algo.params.model)
-    throw(ArgumentError("$(nameof(typeof(unwrap(algo.params.model)))) needs the patch positions of an MPIFile, got an array"))
-  end
-  return modelmeasurement(algo, MPIMeasurement(data))
-end
-function modelmeasurement(algo::IterativeReconstruction, measurement::MPIMeasurement)
-  (; params, model) = algo
-  if needsmeasurement(params.weighting)
-    algo.weights = modelweights(algo, model, measurement)
-  end
-  (; data, patches, frametime) = measurement
-  T = eltype(model.operator)
-  if eltype(data) != T
-    @warn "The operator has the element type $T, the measurement $(eltype(data)). The measurement is converted."
-    data = map(T, data)
-  end
-  return MPIMeasurement(adapt(params.arrayType, data), patches, frametime)
-end
+"""
+    MPIReco.recometa(data)
 
-# the images with the dimensions x, y, z, contrast and time
-function solveimages(algo::IterativeReconstruction, measurement::MPIMeasurement)
-  (; params, model, weights, background) = algo
-  return params.solverParams(algo, model, measurement, weights, background)
-end
+The keywords of `recoimage` that describe the reconstruction of `data`: the metadata of an `MPIFile`, none for an
+array.
+"""
+recometa(data::MPIFile) = (; meta = MDFRecoMetadata(data))
+recometa(data::AbstractArray) = (;)

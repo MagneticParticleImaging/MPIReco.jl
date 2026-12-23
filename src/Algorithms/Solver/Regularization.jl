@@ -6,7 +6,7 @@ Supertype of the parameters for the constraints of a reconstruction. A subtype i
 
     (params)(algoT, model::ImagingModel) -> constraints
 
-for an algorithm type `algoT <: AbstractMPIRecoAlgorithm`, and gives a vector of constraints of Tomograph.jl.
+for an algorithm type `algoT <: AbstractMPIRecoAlgorithm`, and gives a vector of constraints of TomographicProblems.jl.
 """
 abstract type AbstractConstraintParameters <: AbstractMPIRecoParameters end
 
@@ -27,7 +27,7 @@ export CustomConstraintParameters
 """
     CustomConstraintParameters(; terms = [])
 
-The constraints `terms` of Tomograph.jl, such as `PositiveProjection()` or `Projection(f)`.
+The constraints `terms` of TomographicProblems.jl, such as `PositiveProjection()` or `Projection(f)`.
 """
 @parameter struct CustomConstraintParameters{C <: AbstractVector} <: AbstractConstraintParameters
   terms::C = []
@@ -41,7 +41,7 @@ export RegularizationParameters
 """
     RegularizationParameters(; penalties = [], constraints = ConstraintParameters())
 
-The penalties and constraints of a reconstruction. `penalties` is a penalty of Tomograph.jl, such as `L2(0.1f0)`, or a vector
+The penalties and constraints of a reconstruction. `penalties` is a penalty of TomographicProblems.jl, such as `L2(0.1f0)`, or a vector
 of them. The images have the dimensions x, y, z, contrast and time, for penalties along dimensions such as
 `TV(0.1f0; dims = (:x, :y))`. `constraints` are [`AbstractConstraintParameters`](@ref).
 """
@@ -49,4 +49,3 @@ of them. The images have the dimensions x, y, z, contrast and time, for penaltie
   penalties::P = []
   constraints::C = ConstraintParameters()
 end
-penalties(params::RegularizationParameters) = params.penalties isa AbstractVector ? params.penalties : [params.penalties]

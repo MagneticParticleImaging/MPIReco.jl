@@ -81,11 +81,8 @@ Chooses the frequency components that meet all conditions.
 end
 export defaultParameterMaxFreq, defaultParameterMinFreq, defaultParameterRecChannels
 defaultParameterMaxFreq(new::MPIFile) = rxBandwidth(new)
-defaultParameterMaxFreq(new::Missing) = missing
 defaultParameterMinFreq(new::MPIFile) = first(rxFrequencies(new))
-defaultParameterMinFreq(new::Missing) = missing
 defaultParameterRecChannels(new::MPIFile) = 1:rxNumChannels(new)
-defaultParameterRecChannels(new::Missing) = missing
 export FreqNumThresholdFrequencyFilterParameter
 @parameter struct FreqNumThresholdFrequencyFilterParameter <: AbstractFrequencyFilterParameter
   minFreq::Float64 = 0.0

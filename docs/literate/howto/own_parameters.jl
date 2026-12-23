@@ -87,7 +87,7 @@ length(algo.frequencies)
 # | the imaging model (`model`) | [`AbstractImagingModelParameters`](@ref), see [Add an Imaging Model](@ref) |
 # | the weights (`weighting`) | [`AbstractWeightingParameters`](@ref) |
 # | the background model (`bgEstimation`) | [`AbstractBackgroundEstimationParameters`](@ref) |
-# | the solver (`solverParams`) | [`AbstractSolverParameters`](@ref) |
+# | the solver (`reco`) | [`AbstractSolverParameters`](@ref) |
 # | the constraints (`constraints`) | [`AbstractConstraintParameters`](@ref) |
 #
 # Running the steps in a different order requires a new algorithm, see

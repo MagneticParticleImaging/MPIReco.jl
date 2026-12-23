@@ -1,8 +1,8 @@
 module MPIReco
   using Reexport
   @reexport using RegularizedLeastSquares
-  @reexport using Tomograph
-  using Tomograph: AbstractPenalty
+  @reexport using TomographicProblems
+  using TomographicProblems: AbstractPenalty
   using RegularizedLeastSquares: dot_with_matrix_row, kaczmarz_update!
   @reexport using ImageUtils
   @reexport using MPIFiles
@@ -10,16 +10,14 @@ module MPIReco
   using Tomograms: Tomogram, GridGeometry, GridAxis, NumericAxis
   const shape = MPIFiles.shape
   @reexport using AbstractImageReconstruction
-  using AbstractImageReconstruction.AbstractTrees
   using AbstractImageReconstruction.StructUtils
-  using LRUCache
   using Adapt
   @reexport using DSP
   using Statistics
 
   using LinearAlgebra
   using SparseArrays
-  import AbstractImageReconstruction: process, parameter, reconstruct
+  import AbstractImageReconstruction: reconstruct
   using FFTW
   using LinearOperatorCollection
   using RelocatableFolders
@@ -39,18 +37,10 @@ module MPIReco
   include("Images.jl")
   include("Core/Core.jl")
   @reexport using .Iterative
-  include("MotionCompensation/MotionCompensation.jl")
+  include("Measurements/Measurements.jl")
   include("Algorithms/Algorithms.jl")
   include("Callbacks.jl")
 
-  function __init__()
-    if haskey(ENV, "MPIRECO_PLAN_DIRS")
-      dirs = ENV["MPIRECO_PLAN_DIRS"]
-      for dir in filter(!isempty, split(dirs, ","))
-        @debug "Adding RecoPlan directory $dir"
-        addRecoPlanPath(dir)
-      end
-    end
-  end
+  __init__() = addplandirs()
 
 end # module

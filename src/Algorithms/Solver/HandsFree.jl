@@ -22,7 +22,7 @@ end
 function (params::HandsFreeSolverParameters)(algo::AbstractMPIRecoAlgorithm, model::ImagingModel, measurement::MPIMeasurement,
                                              weights, background)
   isnothing(background) || throw(ArgumentError("the hands-free reconstruction does not estimate a background"))
-  sf = calibration(algo.params.model)
+  sf = calibration(algo.model)
   isnothing(sf) && throw(ArgumentError("the hands-free reconstruction needs a calibration file for its signal-to-noise ratios"))
   S = model.operator
   snr = real(eltype(S)).(vec(MPIFiles.getCalibSNR(sf)[model.frequencies, 1]))
@@ -30,7 +30,7 @@ function (params::HandsFreeSolverParameters)(algo::AbstractMPIRecoAlgorithm, mod
     throw(DimensionMismatch("the hands-free reconstruction needs one patch: the operator has $(size(S, 1)) rows for $(length(snr)) frequency components"))
   end
   @debug "Solving hands-free" size = size(S)
-  x = handsfree(params, S, measurement.data, snr; op = model.basis, weights)
+  x = handsfree(params, S, framematrix(model, measurement), snr; op = model.basis, weights)
   domain = imagedomain(model, size(x, 2); measurement.frametime)
   return Tomogram(reshape(real(eltype(S)).(x), size(domain)), domain)
 end

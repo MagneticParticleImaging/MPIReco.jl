@@ -8,7 +8,8 @@ Supertype of the parameters for the weights of the rows of the operator and the 
 
 `frequencies` are the components of the rows of one patch, `operator` the operator in host memory and `sf` the calibration
 file, or `nothing`. The weights have one value per row of the operator. If they depend on the measurement, the subtype
-implements `MPIReco.needsmeasurement(params) = true` and takes the [`MPIMeasurement`](@ref) as a last argument.
+implements `MPIReco.needsmeasurement(params) = true` and takes the [`MPIMeasurement`](@ref), with its data in the memory of
+the reconstruction, as a last argument.
 """
 abstract type AbstractWeightingParameters <: AbstractMPIRecoParameters end
 
@@ -52,12 +53,18 @@ Weights with the inverse standard deviation of the background frames of `whiteni
   whiteningMeas::MPIFile
   tfCorrection::Union{Bool, Nothing} = nothing
 end
-function (params::WhiteningWeightingParameters)(::Type{<:AbstractMPIRecoAlgorithm}, freqs::Vector{CartesianIndex{2}}, operator, args...)
+# Cached without the operator, of which only the size and element type enter
+@cached :shared key=(params, freqs, size(operator), eltype(operator)) function (params::WhiteningWeightingParameters)(
+    ::Type{<:AbstractMPIRecoAlgorithm}, freqs::Vector{CartesianIndex{2}}, operator, args...)
   u_bg = getMeasurementsFD(params.whiteningMeas, false, tfCorrection = something(params.tfCorrection, rxHasTransferFunction(params.whiteningMeas)),
                            frequencies=freqs, frames=measBGFrameIdx(params.whiteningMeas), bgCorrection = false)
   return weightrows(inverseweights(std(u_bg, dims=3)), operator)
 end
-# the inverse of the noise, 1 for the component with the least noise
+"""
+    MPIReco.inverseweights(noise)
+
+The weights of the frequency components from their `noise`: the inverse, 1 for the component with the least noise.
+"""
 inverseweights(noise) = minimum(abs.(vec(noise))) ./ abs.(vec(noise))
 
 export SystemMatrixWhiteningWeightingParameters
@@ -70,17 +77,18 @@ calibration file.
 @parameter struct SystemMatrixWhiteningWeightingParameters <: AbstractWeightingParameters
   tfCorrection::Union{Bool, Nothing} = nothing
 end
-function (params::SystemMatrixWhiteningWeightingParameters)(::Type{<:AbstractMPIRecoAlgorithm}, freqs::Vector{CartesianIndex{2}}, operator, sf)
-  file = noisefile(sf)
+@cached :shared key=(params, freqs, size(operator), eltype(operator), sf) function (
+    params::SystemMatrixWhiteningWeightingParameters)(::Type{<:AbstractMPIRecoAlgorithm},
+                                                      freqs::Vector{CartesianIndex{2}}, operator, sf)
+  if isnothing(sf) || (sf isa MultiMPIFile && length(sf) != 1)
+    throw(ArgumentError("whitening with the noise of the calibration needs one calibration file, got " *
+                        (isnothing(sf) ? "none" : string(length(sf)))))
+  end
+  # Of several contrasts, the first one gives the noise
+  file = sf isa Union{MultiContrastFile, MultiMPIFile} ? sf[1] : sf
   noise = noiseEstimate(file; frequencies = freqs, tfCorrection = something(params.tfCorrection, rxHasTransferFunction(file)))
   return weightrows(inverseweights(noise), operator)
 end
-noisefile(sf::MPIFile) = sf
-noisefile(sf::MultiContrastFile) = sf[1]
-noisefile(sf::MultiMPIFile) =
-  length(sf) == 1 ? sf[1] : throw(ArgumentError("whitening with the noise of the calibration needs one system matrix, got $(length(sf))"))
-noisefile(::Nothing) = throw(ArgumentError("whitening with the noise of the calibration needs a calibration file"))
-
 export RowNormWeightingParameters
 """
     RowNormWeightingParameters()
@@ -108,17 +116,8 @@ export CompositeWeightingParameters
 
 The product of the weights of several parameters.
 """
-struct CompositeWeightingParameters{C} <: AbstractWeightingParameters where {C <: Union{<:AbstractWeightingParameters, <:AbstractUtilityReconstructionParameters}}
+@parameter struct CompositeWeightingParameters{C <: AbstractWeightingParameters} <: AbstractWeightingParameters
   weightingParameters::Vector{C}
-  CompositeWeightingParameters(; weightingParameters) = CompositeWeightingParameters(weightingParameters)
-  CompositeWeightingParameters(weightingParameters::Vector{<:AbstractWeightingParameters}) = new{eltype(weightingParameters)}(weightingParameters)
-  function CompositeWeightingParameters(weightingParameters::Vector{O}) where O
-    # Type definition will usually lose AbstractWeightingParameters, so we could check here
-    if !all(p -> p isa AbstractUtilityReconstructionParameters{<:AbstractWeightingParameters}, weightingParameters)
-      throw(ArgumentError("Cannot construct an CompositeWeightingParameters with a utility wrapped around a non weighting parameter"))
-    end
-    return new{eltype(weightingParameters)}(weightingParameters)
-  end
 end
 needsmeasurement(params::CompositeWeightingParameters) = any(needsmeasurement, params.weightingParameters)
 function (params::CompositeWeightingParameters)(algoT::Type{<:AbstractMPIRecoAlgorithm}, args...)

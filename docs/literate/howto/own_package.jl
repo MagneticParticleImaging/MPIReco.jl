@@ -19,9 +19,9 @@
 #
 # ## Registering plans and modules
 #
-# When the package is loaded, it registers the folder with [`addRecoPlanPath`](@ref) and its module
-# with [`addRecoPlanModule`](@ref). MPIReco needs the module because plan files refer to types by
-# their name and module. Both calls belong in `__init__`, because they change the state of MPIReco
+# When the package is loaded, it registers the folder with `addplans!` and its module with
+# `addmodule!` of AbstractImageReconstruction.jl, for the modality [`MPI`](@ref). Plan files
+# refer to types by their module and name, and only the types of registered modules are loaded. Both calls belong in `__init__`, because they change the state of MPIReco
 # when the program runs:
 #
 # ```julia
@@ -36,8 +36,8 @@
 # # ... and its method, see "Add Parameters of Your Own"
 #
 # function __init__()
-#   addRecoPlanPath(joinpath(pkgdir(MyReconstructions), "plans"))
-#   addRecoPlanModule(MyReconstructions)
+#   addplans!(MPI(), joinpath(pkgdir(MyReconstructions), "plans"))
+#   addmodule!(MPI(), MyReconstructions)
 # end
 #
 # end
@@ -51,19 +51,19 @@
 using MPIReco
 
 plan = MPIRecoPlan("SinglePatch")
-plan.parameter.weighting.param = RecoPlan(RowNormWeightingParameters)
+plan.weighting = RecoPlan(RowNormWeightingParameters)
 dir = mktempdir()
 savePlan(joinpath(dir, "SinglePatchRowNorm.toml"), plan)
-addRecoPlanPath(dir)
-MPIRecoPlan("SinglePatchRowNorm").parameter.weighting
+addplans!(MPI(), dir)
+MPIRecoPlan("SinglePatchRowNorm").weighting
 
-# In the file, `_type` and `_module` name the type of each step, and the steps of the plan are nested
-# tables. These are the lines of the weighting:
+# In the file, `_type` names the type of each step with its module, and the steps of the plan are
+# nested tables. These are the lines of the weighting:
 
 text = read(joinpath(dir, "SinglePatchRowNorm.toml"), String)
-print(match(r"\[parameter\.weighting\](.|\n)*?(?=\n *\[parameter\.(?!weighting)|\z)", text).match)
+print(match(r"\[plan\.weighting\](.|\n)*?(?=\n *\[plan\.(?!weighting)|\z)", text).match)
 
-filter!(!=(dir), MPIReco.recoPlanPaths) #hide
+filter!(!=(normpath(abspath(dir))), MPIReco.PLANS.paths) #hide
 nothing #hide
 
 # Plans should contain the structure of the reconstruction, and values only where they belong to the

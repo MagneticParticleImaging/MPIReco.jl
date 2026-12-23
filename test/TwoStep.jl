@@ -8,8 +8,8 @@
   low = (; SNRThresh = 5, iterations = 5, penalties = [L2(0.01f0)])
   function twostep(threshold; kwargs...)
     plan = MPIRecoPlan("SinglePatchTwoStep"; params..., threshold)
-    setAll!(plan.parameter.high; high...)
-    setAll!(plan.parameter.low; low..., kwargs...)
+    setAll!(plan.high; high...)
+    setAll!(plan.low; low..., kwargs...)
     return build(plan)
   end
 
@@ -22,8 +22,8 @@
   # The steps by hand: the voxels above half of the maximum, and the rest from the remaining signal
   thresholded = map(x -> x < maximum(cHigh) / 2 ? zero(x) : x, parent(cHigh))
   @test 0 < count(!iszero, thresholded) < length(thresholded)
-  u = algoLow.params.pre(algoLow, b, algoLow.frequencies).data
-  S = algoLow.model.operator
+  u = algoLow.pre(typeof(algoLow), b, algoLow.frequencies).data
+  S = algoLow.imaging.operator
   signal = S * ComplexF32.(reshape(thresholded, :, 2))
   rest = reconstruct("LowLevel", reshape(u, :, 2) .- signal; S, low.iterations, low.penalties)
   algo = twostep(0.5)

@@ -17,7 +17,7 @@ nothing #hide
 
 sf = MPIFile(joinpath(datadir, "calibrations", "7.mdf"))
 algo = build(MPIRecoPlan("SinglePatch"; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2))
-size(algo.model.operator), typeof(algo.model.operator)
+size(algo.imaging.operator), typeof(algo.imaging.operator)
 
 # The matrix is a `transpose`, because `Kaczmarz` reads it by rows. Julia stores matrices by columns,
 # so the rows are read fast if they are the columns of the matrix in memory. For the other solvers,
@@ -32,14 +32,15 @@ size(algo.model.operator), typeof(algo.model.operator)
 # In a multi-patch measurement, every patch sees a part of the image. The joint matrix has a block of
 # rows for each patch, and a block is zero outside the voxels of its patch. Often several patches
 # also share a system matrix. The [`MultiPatchOperator`](@ref) uses this: it stores each system
-# matrix once, and for each patch the voxels it sees.
+# matrix once, and for each patch the voxels it sees. It depends on the positions of the patches in
+# the measurement, so a reconstruction builds it in each run. Here we run the two steps of the
+# reconstruction that lead to it, the preprocessing and the model:
 
 folder = joinpath(datadir, "measurements", "20211226_203916_MultiPatch")
 measurement = MultiMPIFile([MPIFile(joinpath(folder, "$k.mdf")) for k in 1:4])
 center = MultiMPIFile([MPIFile(joinpath(datadir, "calibrations", "12.mdf"))])
 algo = build(MPIRecoPlan("MultiPatch"; sf=center, SNRThresh=5, minFreq=80e3, recChannels=1:2, tfCorrection=false, roundPatches=true))
-reconstruct(algo, measurement)
-op = algo.model.operator
+op = algo.model(algo, algo.pre(algo, measurement)).operator
 size(op), length(op.S), size(op.S[1])
 
 # Four patches share one system matrix here. The figure marks the nonzero entries of the joint matrix,
@@ -73,7 +74,7 @@ nothing #hide
 # has these functions:
 
 using MPIReco.LinearOperatorCollection
-S = algo.model.operator.S[1]
+S = op.S[1]
 F = FFTOp(ComplexF32; shape=(8, 8))
 hasrowaccess(S, zeros(ComplexF32, size(S, 2))), hasrowaccess(F, zeros(ComplexF32, 64))
 

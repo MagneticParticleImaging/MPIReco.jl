@@ -18,10 +18,10 @@ params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAver
 
 # ## Finding a plan
 #
-# [`getRecoPlanList`](@ref) lists the plans. They are TOML files, and their names are used without
-# the ending:
+# `plannames` of AbstractImageReconstruction.jl lists the plans of the modality [`MPI`](@ref).
+# They are TOML files, and their names are used without the ending:
 
-getRecoPlanList()
+plannames(MPI())
 
 # [Algorithms and Plans](@ref) describes them.
 #
@@ -44,12 +44,9 @@ plan = MPIRecoPlan("SinglePatch")
 # of the plan:
 
 setAll!(plan; params..., iterations=3, penalties=L2(0.1f0))
-plan.parameter.solverParams.iterations = 5
-plan.parameter.model.param.freqFilter.SNRThresh
+plan.reco.iterations = 5
+plan.model.freqFilter.SNRThresh
 
-# The steps `pre`, `model` and `weighting` are inside a cache, except in the plan `"LowLevel"`, so
-# their parameters are reached with `param` ([Cache Intermediate Results](@ref)).
-#
 # ## Reusing an algorithm
 #
 # `build` turns the plan into the algorithm. Building it reads the system matrix. The algorithm then
@@ -62,7 +59,7 @@ x = reconstruct(algo, measurement);
 #
 # A step is a set of parameters, and it can be replaced by another one of the same kind. The steps
 # of [`IterativeReconstruction`](@ref) are `pre`, `model`, `weighting`, `bgEstimation` and
-# `solverParams`, some of which contain further steps. This reconstruction replaces the weighting and
+# `reco`, some of which contain further steps. This reconstruction replaces the weighting and
 # the constraints:
 
 x = reconstruct("SinglePatch", measurement; params..., weighting=RowNormWeightingParameters(),
@@ -80,10 +77,10 @@ plan = MPIRecoPlan("SinglePatch"; minFreq=80e3, recChannels=1:2, SNRThresh=2, it
 dir = mktempdir()
 savePlan(joinpath(dir, "Dice.toml"), plan)
 
-# [`addRecoPlanPath`](@ref) adds a folder to those in which plans are looked up. The new folder is
+# `addplans!` adds a folder to those in which plans are looked up. The new folder is
 # searched first, so a plan with the same name as a plan of MPIReco replaces it:
 
-addRecoPlanPath(dir)
+addplans!(MPI(), dir)
 x = reconstruct("Dice", measurement; sf, frames=1:10, numAverages=10, penalties=L2(0.1f0));
 
 # A plan can also be given by the path of its file. The environment variable `MPIRECO_PLAN_DIRS`

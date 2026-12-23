@@ -17,7 +17,7 @@ implements
     (params)(algoT, file::MPIFile, frequencies) -> MPIMeasurement
 
 for an algorithm type `algoT <: AbstractMPIRecoAlgorithm`. `frequencies` are the components that the imaging model uses, or
-`nothing` for all.
+`nothing` for all. The steps of MPIReco cache their last measurement with `@cached :shared`.
 """
 abstract type AbstractMPIPreProcessingParameters{T<:AbstractMPIBackgroundCorrectionParameters} <: AbstractMPIRecoParameters end
 
@@ -33,9 +33,6 @@ struct PatchGeometry{P <: AbstractMatrix, G <: AbstractArray}
   gradients::G
 end
 Base.length(patches::PatchGeometry) = size(patches.positions, 2)
-# By content, so that a cache finds the operator for the next measurement of the same patches
-Base.hash(patches::PatchGeometry, h::UInt) = hash(patches.positions, hash(patches.gradients, hash(:PatchGeometry, h)))
-Base.:(==)(a::PatchGeometry, b::PatchGeometry) = a.positions == b.positions && a.gradients == b.gradients
 
 export MPIMeasurement
 """

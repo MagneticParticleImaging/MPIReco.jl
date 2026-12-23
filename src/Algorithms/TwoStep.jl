@@ -1,49 +1,40 @@
-export TwoStepParameters
+export TwoStepReconstruction
 """
-    TwoStepParameters(; high, low, threshold)
+    TwoStepReconstruction(; high, low, threshold)
 
-The parameters of a [`TwoStepReconstruction`](@ref): the [`IterativeParameters`](@ref) `high` and `low` of the first and the
-second reconstruction, and `threshold`, a fraction of the maximum of the first image.
+Reconstructs high and low concentrations in two steps with the [`IterativeReconstruction`](@ref)s `high` and `low`.
+The first, `high`, gives the high concentrations: the voxels whose magnitude is at least the fraction `threshold` of
+the maximum. Their signal is subtracted from the measurement, and the second reconstruction, `low`, gives the rest. The
+result is the sum of both. Both must have the same grid.
 """
-@parameter struct TwoStepParameters{H <: IterativeParameters, L <: IterativeParameters} <: AbstractMPIRecoParameters
+@reconstruction struct TwoStepReconstruction{H <: IterativeReconstruction, L <: IterativeReconstruction} <:
+                       AbstractMPIRecoAlgorithm
   high::H
   low::L
   threshold::Float64
 end
 
-export TwoStepReconstruction
-"""
-    TwoStepReconstruction(params::TwoStepParameters)
-
-Reconstructs high and low concentrations in two steps. The first reconstruction, `high`, gives the high concentrations: the
-voxels whose magnitude is at least the fraction `threshold` of the maximum. Their signal is subtracted from the
-measurement, and the second reconstruction, `low`, gives the rest. The result is the sum of both. Both must have the same
-grid.
-"""
-@reconstruction constructor = false mutable struct TwoStepReconstruction{P <: TwoStepParameters, H, L} <: AbstractMPIRecoAlgorithm
-  @parameter params::P
-  high::IterativeReconstruction{H}
-  low::IterativeReconstruction{L}
-end
-function TwoStepReconstruction(params::TwoStepParameters{H, L}) where {H, L}
-  high, low = IterativeReconstruction(params.high), IterativeReconstruction(params.low)
-  return TwoStepReconstruction{typeof(params), H, L}(params, high, low, @reconstruction_internals TwoStepReconstruction)
-end
-
-function (params::TwoStepParameters)(algo::TwoStepReconstruction, data::Union{MPIFile, AbstractArray{<:Number}})
+function AbstractImageReconstruction.perform(algo::TwoStepReconstruction,
+                                             data::Union{MPIFile, AbstractArray{<:Number}})
   (; high, low) = algo
-  xhigh = real.(parent(solveimages(high, preprocess(high, data))))
-  level = params.threshold * maximum(abs, xhigh)
+  measurement = high.pre(high, data)
+  model = high.model(high, measurement)
+  weights = high.weighting(high, model, measurement)
+  xhigh = real.(parent(high.reco(high, model, measurement, weights, high.background)))
+  level = algo.threshold * maximum(abs, xhigh)
   xhigh = map(x -> abs(x) < level ? zero(x) : x, xhigh)
+  (; geometry) = model
 
-  # The measurement may be cached and is not changed
-  measurement = preprocess(low, data)
-  if high.model.geometry != low.model.geometry
-    throw(ArgumentError("the two steps have images on different grids: $(high.model.geometry) and $(low.model.geometry)"))
+  measurement = low.pre(low, data)
+  model = low.model(low, measurement)
+  if geometry != model.geometry
+    throw(ArgumentError("the two steps have images on different grids: $geometry and $(model.geometry)"))
   end
-  signal = project(low.model, map(eltype(low.model.operator), xhigh))
-  rest = MPIMeasurement(measurement.data .- reshape(signal, size(measurement.data)), measurement.patches, measurement.frametime)
-  xlow = solveimages(low, rest)
+  weights = low.weighting(low, model, measurement)
+  # The measurement may be cached and is not changed
+  signal = project(model, map(eltype(model.operator), xhigh))
+  rest = MPIMeasurement(measurement.data .- reshape(signal, size(measurement.data)), measurement.patches,
+                        measurement.frametime)
+  xlow = low.reco(low, model, rest, weights, low.background)
   return recoimage(Tomogram(real.(parent(xlow)) .+ xhigh, xlow.domain); recometa(data)...)
 end
-(params::TwoStepParameters)(algo::TwoStepReconstruction, data) = throw(wrongdata(data))

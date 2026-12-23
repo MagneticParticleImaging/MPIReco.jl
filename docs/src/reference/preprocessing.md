@@ -23,5 +23,5 @@ These functions are the steps of [`PeriodicMotionPreProcessing`](@ref), for use 
 
 ```@autodocs
 Modules = [MPIReco]
-Pages = ["MotionCompensation/SubFrames.jl", "MotionCompensation/FrequencyAnalysis.jl"]
+Pages = ["Measurements/SubFrames.jl", "Measurements/FrequencyAnalysis.jl"]
 ```

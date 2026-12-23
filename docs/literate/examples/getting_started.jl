@@ -57,7 +57,7 @@ x = reconstruct("SinglePatch", measurement; sf, frames=1:500, numAverages=500,
 # which stores the image together with its grid. Its dimensions are the contrast, the three
 # directions in space and the time:
 
-using Tomograms: axiscoords, dims, geometry
+using MPIReco.Tomograms: axiscoords, dims, geometry
 dims(x), size(x)
 
 # This measurement has one contrast, one slice and, after averaging, one frame. `parent` gives the

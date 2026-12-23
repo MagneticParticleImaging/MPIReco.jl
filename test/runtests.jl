@@ -9,7 +9,6 @@ using ImageQualityIndexes
 using LazyArtifacts
 using Unitful
 using Tomograms
-using Dagger
 
 
 # The axes of a reconstruction as the tests state them: contrast indices, voxel positions and
@@ -32,10 +31,6 @@ function scanneraxes(img, sf, meas)
   return (Tomograms.axis(img, :contrast), (axiscoords(g, d) .* u"m" for d in 1:3)...,
           Tomograms.axis(img, :time) .* u"s")
 end
-
-# Distributed reconstructions (DMPIFile) run through MPIReco's Dagger extension, which needs
-# DaggerImageReconstruction 0.2 (not registered yet); the proof of concept skips them.
-const testDistributed = false
 
 const datadir = joinpath(artifact"data")
 @info "The test data is located at $datadir."

@@ -22,7 +22,7 @@ acqNumPeriodsPerFrame(measurement), acqNumFGFrames(measurement), calibSize(sf)
 params = (; sf, frames=1:10, numAverages=10, numPeriodAverages=65, minFreq=30e3, iterations=20, penalties=L2(0.01f0))
 algo = build(MPIRecoPlan("SinglePatch"; params...))
 x_periods = reconstruct(algo, measurement)
-length(algo.frequencies), size(algo.model.operator)
+length(algo.frequencies), size(algo.imaging.operator)
 
 # The frame now has 6500 / 65 = 100 periods. MPIReco treats each period like a patch, so the system
 # matrix has a row for every combination of frequency component and period. The number of periods
@@ -36,7 +36,7 @@ length(algo.frequencies), size(algo.model.operator)
 
 algo = build(MPIRecoPlan("SinglePatch"; params..., numPeriodGrouping=100, SNRThresh=-1))
 x_grouped = reconstruct(algo, measurement)
-length(algo.frequencies), size(algo.model.operator)
+length(algo.frequencies), size(algo.imaging.operator)
 
 # Each row now belongs to one component of the long period, so the filter can choose among them
 # ([Select Frequency Components](@ref)). `numSidebandFreqs` keeps only the components that are at

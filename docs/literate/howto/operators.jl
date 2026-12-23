@@ -94,7 +94,7 @@ size(S_patches), length(frequencies_patches), shape(S_patches.grid)
 # share one matrix.
 #
 # If a measurement is available, its plan builds the same operator from the files. The operator is in
-# the algorithm after the first reconstruction, as `algo.model.operator`
+# the algorithm after the first reconstruction, as `algo.imaging.operator`
 # ([Imaging Operators](@ref)).
 #
 # ## Computing with an operator

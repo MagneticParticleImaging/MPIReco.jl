@@ -37,7 +37,7 @@ without penalties and constraints the noise would be amplified without limit.
   ([Use Penalties and Constraints](@ref)).
 
 [`MPIProblem`](@ref) creates this problem from an operator and an array as a `TomographicProblem` of
-Tomograph.jl.
+TomographicProblems.jl.
 
 ## Estimating a background
 

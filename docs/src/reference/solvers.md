@@ -2,7 +2,7 @@
 
 ## Solvers
 
-The step `solverParams` solves for the images. See [Choose a Solver](@ref) and
+The step `reco` solves for the images. See [Choose a Solver](@ref) and
 [Use Penalties and Constraints](@ref).
 
 ```@autodocs

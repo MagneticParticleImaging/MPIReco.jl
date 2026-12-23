@@ -36,12 +36,12 @@ x_fft = reconstruct("SinglePatchSparse", measurement; params..., sparseTrafo="FF
 
 dense = build(MPIRecoPlan("SinglePatch"; params...))
 images = Any[("full matrix", x)]
-println(rpad("full", 16), Base.format_bytes(Base.summarysize(dense.model.operator)))
+println(rpad("full", 16), Base.format_bytes(Base.summarysize(dense.imaging.operator)))
 for trafo in ("FFT", "DCT-IV"), redFactor in (0.1, 0.01)
   algo = build(MPIRecoPlan("SinglePatchSparse"; params..., sparseTrafo=trafo, redFactor))
   x_sparse = reconstruct(algo, measurement)
   push!(images, ("$trafo, $redFactor", x_sparse))
-  println(rpad("$trafo, $redFactor", 16), rpad(Base.format_bytes(Base.summarysize(algo.model.operator)), 14),
+  println(rpad("$trafo, $redFactor", 16), rpad(Base.format_bytes(Base.summarysize(algo.imaging.operator)), 14),
           round(norm(parent(x_sparse) - parent(x)) / norm(parent(x)); digits=3))
 end
 

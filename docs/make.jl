@@ -56,7 +56,6 @@ makedocs(;
         "Observe a Reconstruction with Callbacks" => "generated/howto/callbacks.md",
         "Cache Intermediate Results" => "generated/howto/caching.md",
         "Run a Reconstruction on the GPU" => "generated/howto/gpu.md",
-        "Distribute a Reconstruction" => "generated/howto/distributed.md",
       ],
       "Operators" => [
         "Load System Matrices as Operators" => "generated/howto/operators.md",
@@ -86,6 +85,7 @@ makedocs(;
         "Operators" => "reference/operators.md",
         "Iterative Problem" => "reference/iterative.md",
       ],
+      "Internals" => "reference/internals.md",
     ],
   ],
 )

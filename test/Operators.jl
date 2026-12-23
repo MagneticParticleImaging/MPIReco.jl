@@ -110,7 +110,7 @@ MPIReco.RegularizedLeastSquares.kaczmarz_update!(A::RowScaledMatrix, x::Abstract
     reconstruct(algo, bs)
     x = rand(ComplexF32, size(op, 2))
     @test size(op, 1) == 4 * length(freqs)
-    @test op * x ≈ algo.model.operator * x
+    @test op * x ≈ algo.model(algo, algo.pre(algo, bs)).operator * x
 
     # The vectors of the background
     dictionary = MPIReco.getBackgroundDictionary(bSF, b, freqs, 3)

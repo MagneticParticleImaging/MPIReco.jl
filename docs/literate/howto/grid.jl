@@ -5,7 +5,7 @@
 # how, and how to place an image in the scanner.
 
 using MPIReco
-using Tomograms: axiscoords, geometry, space, transform_between
+using MPIReco.Tomograms: axiscoords, geometry, space, transform_between
 include(joinpath(pkgdir(MPIReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 

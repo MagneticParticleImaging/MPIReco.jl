@@ -13,11 +13,11 @@ using LinearAlgebra
   # system matrix
   algo = algorithm(; enforceReal = false, enforcePositive = false)
   c = reconstruct(algo, b)
-  S, D = ComplexF64.(algo.model.operator), ComplexF64.(algo.background.dictionary)
+  S, D = ComplexF64.(algo.imaging.operator), ComplexF64.(algo.background.dictionary)
   N = size(S, 2)
   A = hcat(S, D)
   weights = [fill(λ * norm(S)^2 / N, N); fill(Float64(β), size(D, 2))]
-  u = ComplexF64.(reshape(algo.params.pre(algo, b, algo.frequencies).data, :, 2))
+  u = ComplexF64.(reshape(algo.pre(typeof(algo), b, algo.frequencies).data, :, 2))
   x = (A' * A + Diagonal(weights)) \ (A' * u)
   @test isapprox(reshape(parent(c), :, 2), real(x[1:N, :]), rtol = 1e-3)
   # The background matters for this measurement

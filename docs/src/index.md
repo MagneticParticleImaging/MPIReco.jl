@@ -68,8 +68,7 @@ add MPIReco
     [in two steps](@ref "Reconstruct in Two Steps") or
     [from arrays](@ref "Reconstruct from Arrays");
   - use [callbacks](@ref "Observe a Reconstruction with Callbacks"),
-    [caches](@ref "Cache Intermediate Results"), a [GPU](@ref "Run a Reconstruction on the GPU") or
-    [another computer](@ref "Distribute a Reconstruction");
+    [caches](@ref "Cache Intermediate Results") or a [GPU](@ref "Run a Reconstruction on the GPU");
   - add custom [parameters](@ref "Add Parameters of Your Own"),
     [imaging models](@ref "Add an Imaging Model"),
     [algorithms](@ref "Add a Reconstruction Algorithm") and

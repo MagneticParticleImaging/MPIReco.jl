@@ -44,27 +44,39 @@ solver can be changed without changing the options.
   end
 end
 
-# the solver and its options as a spec of Tomograph
-function Tomograph.solverspec(params::LeastSquaresSolverParameter{SL}; options...) where SL
+# the solver and its options as a spec of TomographicProblems
+function TomographicProblems.solverspec(params::LeastSquaresSolverParameter{SL}; options...) where SL
   fields = (; (field => getfield(params, field) for field in fieldnames(typeof(params)) if !(field in (:solver, :regParams, :callbacks)))...)
-  return Tomograph.solverspec(SL; fields..., options...)
+  return TomographicProblems.solverspec(SL; fields..., options...)
 end
 
 function (params::LeastSquaresSolverParameter{SL})(algoT::Type{<:AbstractMPIRecoAlgorithm}, model::ImagingModel,
                                                    measurement::MPIMeasurement, weights, background) where SL
   (; frametime) = measurement
-  u = reshape(measurement.data, size(model.operator, 1), :)
+  u = framematrix(model, measurement)
   @debug "Solving" solver = SL params.iterations size = size(model.operator) frames = size(u, 2)
-  checksolver(SL, model, background)
-  penalties_ = penalties(params.regParams)
+  if SL === Kaczmarz && !hasrowaccess(model.operator, similar(u, 0))
+    throw(ArgumentError("Kaczmarz needs access to single rows, and $(nameof(typeof(model.operator))) has no methods of " *
+                        "`dot_with_matrix_row` and `kaczmarz_update!`. Solvers such as CGNR and FISTA need only products."))
+  end
+  (; penalties) = params.regParams
+  penalties = penalties isa AbstractVector ? penalties : [penalties]
   constraints = params.regParams.constraints(algoT, model)
-  spec = Tomograph.solverspec(params)
+  spec = TomographicProblems.solverspec(params)
 
-  # The normalization concerns the system matrix alone, not the operator with the background
   if !isnothing(background)
-    factor = normalizationfactor(params.normalizeReg, model.operator)
-    penalties_ = [scaledterm(penalty, factor) for penalty in penalties_]
-    spec = Tomograph.solverspec(params; normalizeReg = NoNormalization())
+    SL === Kaczmarz || throw(ArgumentError("the estimation of the background needs the solver Kaczmarz, got $SL"))
+    isnothing(model.basis) || throw(ArgumentError("the estimation of the background needs a system matrix without a basis"))
+    dictionary = convert(AbstractMatrix{eltype(model.operator)}, background.dictionary)
+    background = BackgroundModel(dictionary, background.weight)
+    # The normalization concerns the system matrix alone, not the operator with the background
+    (; normalizeReg) = params
+    if !(normalizeReg isa Union{NoNormalization, SystemMatrixBasedNormalization})
+      throw(ArgumentError("the estimation of the background does not support $(nameof(typeof(normalizeReg)))"))
+    end
+    factor = normalizeReg isa NoNormalization ? 1 : RegularizedLeastSquares.normalize(normalizeReg, model.operator, nothing)
+    penalties = [scaledterm(penalty, factor) for penalty in penalties]
+    spec = TomographicProblems.solverspec(params; normalizeReg = NoNormalization())
   end
 
   # The direct solvers factorize the matrix
@@ -73,36 +85,31 @@ function (params::LeastSquaresSolverParameter{SL})(algoT::Type{<:AbstractMPIReco
     u, weights = weights .* u, nothing
   end
 
-  problem = MPIProblem(model, u; frametime, weights, background, penalties = penalties_, constraints)
+  problem = MPIProblem(model, u; frametime, weights, background, penalties, constraints)
   x = solve(problem, spec; callbacks = framecallbacks(params.callbacks))
   return isnothing(background) ? x : x.particles
 end
 
-function checksolver(SL, model, background)
-  if SL === Kaczmarz && !hasrowaccess(model.operator, similar(Vector{eltype(model.operator)}, 0))
-    throw(ArgumentError("Kaczmarz needs access to single rows, and $(nameof(typeof(model.operator))) has no methods of " *
-                        "`dot_with_matrix_row` and `kaczmarz_update!`. Solvers such as CGNR and FISTA need only products."))
-  end
-  if !isnothing(background)
-    SL === Kaczmarz || throw(ArgumentError("the estimation of the background needs the solver Kaczmarz, got $SL"))
-    isnothing(model.basis) || throw(ArgumentError("the estimation of the background needs a system matrix without a basis"))
-  end
-end
+"""
+    MPIReco.scaledterm(term, factor)
 
-normalizationfactor(::NoNormalization, S) = 1
-normalizationfactor(normalization::SystemMatrixBasedNormalization, S) = RegularizedLeastSquares.normalize(normalization, S, nothing)
-normalizationfactor(normalization, S) =
-  throw(ArgumentError("the estimation of the background does not support $(nameof(typeof(normalization)))"))
-
-# a term with its weight multiplied by `factor`
-scaledterm(term::T, factor) where {T <: AbstractPenalty} =
-  T.name.wrapper((field === :lambda ? oftype(term.lambda, term.lambda * factor) : getfield(term, field) for field in fieldnames(T))...)
+The penalty `term` with its weight multiplied by `factor`, for the estimation of the background: `L2` and `L1`, also
+on a part or of a transform, and the regularizations of RegularizedLeastSquares.jl.
+"""
+scaledterm(term::L2, factor) = L2(oftype(term.lambda, term.lambda * factor))
+scaledterm(term::L1, factor) = L1(oftype(term.lambda, term.lambda * factor))
+scaledterm(term, factor) =
+  throw(ArgumentError("the estimation of the background supports the penalties L2 and L1, got $(nameof(typeof(term)))"))
 scaledterm(term::OnPart, factor) = OnPart(term.part, scaledterm(term.term, factor))
 scaledterm(term::Transformed, factor) = Transformed(term.transform, scaledterm(term.term, factor); term.domain)
 scaledterm(term::AbstractRegularization, factor) = RegularizedLeastSquares.normalize(term, factor)
 
-# the callbacks f(solver, frame, iteration) as Tomograph takes them: a function of the index of a frame that gives its
-# callbacks f(solver, iteration)
+"""
+    MPIReco.framecallbacks(callbacks)
+
+The callbacks `f(solver, frame, iteration)` of the solver parameters, `nothing`, a function or a vector of them, as
+TomographicProblems.jl takes them: a function of the index of a frame that gives its callbacks `f(solver, iteration)`.
+"""
 framecallbacks(::Nothing) = nothing
 framecallbacks(f) = index -> (solver, iteration) -> f(solver, index.time, iteration)
 framecallbacks(fs::AbstractVector) = index -> [framecallbacks(f)(index) for f in fs]

@@ -146,22 +146,22 @@ using MPIReco
       # Fitting scalar and vector values are accepted:
       plan = MPIRecoPlan("SinglePatchSparse"; params..., redFactor = 0.1)
       algo = build(plan)
-      @test length(algo.model.operator.parent.nzval)/prod(size(algo.model.operator)) < 0.1
+      @test length(algo.imaging.operator.parent.nzval)/prod(size(algo.imaging.operator)) < 0.1
 
       plan = MPIRecoPlan("SinglePatchSparse"; params..., redFactor = [0.1, 0.1])
       algo = build(plan)
-      @test length(algo.model.operator.parent.nzval)/prod(size(algo.model.operator)) < 0.1
+      @test length(algo.imaging.operator.parent.nzval)/prod(size(algo.imaging.operator)) < 0.1
 
       plan = MPIRecoPlan("SinglePatchSparse"; params..., redFactor = [0.1, 0.1, 0.1])
-      @test_throws ArgumentError build(plan)
+      @test_throws PlanError build(plan)
 
       plan = MPIRecoPlan("SinglePatchSparse"; params..., redFactor = [0.1, 0.05])
       algo = build(plan)
-      @test length(algo.model.operator.parent.nzval)/prod(size(algo.model.operator)) < 0.08
+      @test length(algo.imaging.operator.parent.nzval)/prod(size(algo.imaging.operator)) < 0.08
 
       plan = MPIRecoPlan("SinglePatchSparse"; params..., redFactor = [0.05, 0.1])
       algo = build(plan)
-      @test length(algo.model.operator.parent.nzval)/prod(size(algo.model.operator)) < 0.08
+      @test length(algo.imaging.operator.parent.nzval)/prod(size(algo.imaging.operator)) < 0.08
 
       # Same for threshold
       plan = MPIRecoPlan("SinglePatchSparse"; params..., thresh = 0.1)
@@ -171,7 +171,7 @@ using MPIReco
       @test build(plan) isa IterativeReconstruction
 
       plan = MPIRecoPlan("SinglePatchSparse"; params..., thresh = [0.1, 0.1, 0.1])
-      @test_throws ArgumentError build(plan)
+      @test_throws PlanError build(plan)
 
       plan = MPIRecoPlan("SinglePatchSparse"; params..., thresh = [0.1, 0.05])
       @test build(plan) isa IterativeReconstruction

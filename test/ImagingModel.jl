@@ -1,7 +1,7 @@
 using LinearAlgebra, Random
 
 # The system matrix of a calibration with the rows multiplied by a factor, as a package with its own operators would add it
-struct ScaledModelParameters <: AbstractImagingModelParameters
+@parameter struct ScaledModelParameters <: AbstractImagingModelParameters
   sf::MPIFile
   factor::Float32
 end
@@ -50,11 +50,11 @@ end
 
   @testset "Given system matrix" begin
     algo = build(MPIRecoPlan("SinglePatch"; params..., sf = bSF, SNRThresh = 5, minFreq = 80e3))
-    (; operator, geometry, frequencies) = algo.model
+    (; operator, geometry, frequencies) = algo.imaging
     model = CustomSystemMatrixParameters(; S = operator, grid = geometry, freqs = frequencies)
     @test parent(reconstruct("SinglePatch", b; params..., model)) == parent(c)
     # The measurement as an array
-    u = algo.params.pre(algo, b, frequencies).data
+    u = algo.pre(typeof(algo), b, frequencies).data
     @test parent(reconstruct(algo, u)) == parent(c)
   end
 
@@ -117,7 +117,7 @@ end
     # The background measurements of the calibration are also the background frames of its file
     whitening = algo(bSF, WhiteningWeightingParameters(; whiteningMeas = bSF, tfCorrection = false))
     fromsf = algo(bSF, SystemMatrixWhiteningWeightingParameters(; tfCorrection = false))
-    @test length(fromsf.weights) == size(fromsf.model.operator, 1)
+    @test length(fromsf.weights) == size(fromsf.imaging.operator, 1)
     @test maximum(fromsf.weights) == 1
     @test fromsf.weights ≈ whitening.weights rtol = 1e-3
     @test parent(reconstruct(fromsf, b)) ≈ parent(reconstruct(whitening, b)) rtol = 1e-2
@@ -126,8 +126,8 @@ end
     files = MultiMPIFile(joinpath.(datadir, "measurements", "20211226_203916_MultiPatch", ["1.mdf", "2.mdf", "3.mdf", "4.mdf"]))
     multi = build(MPIRecoPlan("MultiPatch"; frames = [1], iterations = 1, penalties = L2(0.1f0), sf = MultiMPIFile([bSF]), SNRThresh = 5, minFreq = 80e3,
                               tfCorrection = false, weighting = SystemMatrixWhiteningWeightingParameters(; tfCorrection = false)))
-    reconstruct(multi, files)
-    @test multi.weights == repeat(vec(fromsf.weights), 4)
+    measurement = multi.pre(multi, files)
+    @test multi.weighting(multi, multi.model(multi, measurement), measurement) == repeat(vec(fromsf.weights), 4)
   end
 
   @testset "Background frames" begin

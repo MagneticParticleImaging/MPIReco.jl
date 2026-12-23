@@ -72,7 +72,7 @@ nothing #hide
 # matrices, the sample was moved to the same positions in the scanner and only the focus field
 # differed, so the image covers only these positions:
 
-using Tomograms: axiscoords, geometry, space
+using MPIReco.Tomograms: axiscoords, geometry, space
 size(x_one), size(x_four), space(x_four)
 
 # ## Assigning system matrices

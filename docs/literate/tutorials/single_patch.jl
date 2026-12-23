@@ -50,7 +50,7 @@ nothing #hide
 # is in seconds:
 
 series = reconstruct("SinglePatch", measurement; params..., frames=1:100, numAverages=20)
-using Tomograms: axis
+using MPIReco.Tomograms: axis
 size(series), axis(series, :time)
 
 # ## Choosing frequency components

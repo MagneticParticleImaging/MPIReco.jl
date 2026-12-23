@@ -14,7 +14,7 @@ in the same places. Which functions an operator `A` needs depends on how it is u
 | `rownorm²(A, k)` | `SystemMatrixBasedNormalization`, with every solver |
 | `dot_with_matrix_row(A, x, k)`, `kaczmarz_update!(A, x, k, beta)` | `Kaczmarz`, with `rownorm²`; see [`hasrowaccess`](@ref) |
 | `Adapt.adapt_structure(to, A)`, `LinearOperators.storage_type(A)` | a move to a GPU |
-| `hash(A, h)` by content | caches of results that depend on the operator |
+| `AbstractImageReconstruction.cachekey(m, A)`, for a mutable operator that no cache computed | caches of results that depend on the operator |
 """
 abstract type AbstractMPIOperator{T} <: AbstractMatrix{T} end
 

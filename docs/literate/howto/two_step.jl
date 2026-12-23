@@ -6,7 +6,7 @@
 # subtracts their signal from the measurement, and reconstructs the rest with other parameters.
 
 using MPIReco, Random
-using Tomograms: Tomogram
+using MPIReco.Tomograms: Tomogram
 include(joinpath(pkgdir(MPIReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
@@ -21,7 +21,7 @@ params = (; sf, SNRThresh=2, minFreq=80e3, recChannels=1:2, tfCorrection=false)
 disk(x, y) = [(a - x)^2 + (b - y)^2 <= 2.6^2 ? 1.0f0 : 0.0f0 for a in -14.5:14.5, b in -14.5:14.5]
 truth = disk(-6, 0) + 0.05f0 * disk(5, 0)
 
-S = build(MPIRecoPlan("SinglePatch"; params...)).model.operator
+S = build(MPIRecoPlan("SinglePatch"; params...)).imaging.operator
 u = S * ComplexF32.(vec(truth))
 u .+= 5.0f-4 * maximum(abs, u) .* complex.(randn(Xoshiro(1), Float32, length(u)), randn(Xoshiro(2), Float32, length(u)))
 u = reshape(u, :, 1, 1);   # frequency component, patch and frame
@@ -34,8 +34,8 @@ u = reshape(u, :, 1, 1);   # frequency component, patch and frame
 high = (; iterations=100, penalties=L2(0.001f0))
 low = (; iterations=20, penalties=L2(0.01f0))
 plan = MPIRecoPlan("SinglePatchTwoStep"; params..., threshold=0.2)
-setAll!(plan.parameter.high; high...)
-setAll!(plan.parameter.low; low...)
+setAll!(plan.high; high...)
+setAll!(plan.low; low...)
 x = reconstruct(build(plan), u);
 
 # The voxels with at least `threshold` times the largest value of the first image are kept as high

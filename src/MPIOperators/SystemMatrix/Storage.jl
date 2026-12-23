@@ -5,11 +5,18 @@
 adaptSF(arrayType, SF) = adapt(arrayType, SF)
 adaptSF(arrayType::Type{<:Array}, SF) = SF
 
-prepareSF(solver::Type{Kaczmarz}, SF, grid) = transpose(SF), grid
-prepareSF(solver::Type{Kaczmarz}, SF::AbstractSparseArray, grid) = transpose(SF), grid
+"""
+    MPIReco.lazytranspose(solver)
 
-prepareSF(solver, SF , grid) = copy(transpose(SF)), grid
-prepareSF(solver, SF::AbstractSparseArray, grid) = sparse(transpose(SF)), grid
+Whether the solver type `solver` takes the system matrix as a `transpose` of the matrix in the layout of the files, as
+`Kaczmarz` does, which reads single rows. Other solvers take a transposed copy, which is faster for products.
+"""
+lazytranspose(solver) = false
+lazytranspose(::Type{Kaczmarz}) = true
+
+prepareSF(solver, SF, grid) = (lazytranspose(solver) ? transpose(SF) : copy(transpose(SF))), grid
+prepareSF(solver, SF::AbstractSparseArray, grid) =
+  (lazytranspose(solver) ? transpose(SF) : sparse(transpose(SF))), grid
 
 
 prepareNormalSF(solver::AbstractLinearSolver, SF) = prepareNormalSF(typeof(solver), SF)

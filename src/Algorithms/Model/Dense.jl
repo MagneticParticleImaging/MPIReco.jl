@@ -17,17 +17,17 @@ struct NoGridding <: AbstractSystemMatrixGriddingParameter end
 
 export SystemMatrixGriddingParameter
 """
-    SystemMatrixGriddingParameter(; gridsize = [1, 1, 1], fov = [0.0, 0.0, 0.0], center = [0.0, 0.0, 0.0], deadPixels = nothing)
+    SystemMatrixGriddingParameter(; gridsize = nothing, fov = nothing, center = nothing, deadPixels = nothing)
     SystemMatrixGriddingParameter(file::MPIFile)
 
 Interpolates the system matrix to a grid with `gridsize` voxels and the field of view `fov` around `center`, both in
-meters. The grid of the calibration `file` gives the values of its file. `deadPixels` are the indices of positions whose
+meters. Values that are `nothing` are those of the calibration. `deadPixels` are the indices of positions whose
 calibration failed, they are interpolated from their neighbors.
 """
 @parameter struct SystemMatrixGriddingParameter <: AbstractSystemMatrixGriddingParameter
-  gridsize::Vector{Int64} = [1, 1, 1]
-  fov::Vector{Float64} = [0.0, 0.0, 0.0]
-  center::Vector{Float64} = [0.0,0.0,0.0]
+  gridsize::Union{Nothing, Vector{Int64}} = nothing
+  fov::Union{Nothing, Vector{Float64}} = nothing
+  center::Union{Nothing, Vector{Float64}} = nothing
   deadPixels::Union{Nothing, Vector{Int64}} = nothing
 end
 
@@ -39,13 +39,9 @@ SystemMatrixGriddingParameter(file::MPIFile) = SystemMatrixGriddingParameter(
 
 export defaultParameterTfCorrection, defaultParameterGridSize, defaultParameterCalibCenter, defaultParameterCalibFov
 defaultParameterTfCorrection(new::MPIFile) = rxHasTransferFunction(new)
-defaultParameterTfCorrection(new::Missing) = missing
 defaultParameterGridSize(new::MPIFile) = gridSizeCommon(new)
-defaultParameterGridSize(new::Missing) = missing
 defaultParameterCalibCenter(new::MPIFile) = calibFovCenter(new)
-defaultParameterCalibCenter(new::Missing) = missing
 defaultParameterCalibFov(new::MPIFile) = calibFov(new)
-defaultParameterCalibFov(new::Missing) = missing
 
 
 export DenseSystemMatrixParameters

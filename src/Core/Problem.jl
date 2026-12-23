@@ -9,6 +9,8 @@ struct BackgroundModel{D <: AbstractMatrix, T <: Real}
   dictionary::D
   weight::T
 end
+Adapt.adapt_structure(to, background::BackgroundModel) =
+  BackgroundModel(adapt(to, background.dictionary), background.weight)
 
 """
     BackgroundDomain(numcoefficients, numframes)
@@ -29,7 +31,7 @@ export MPIProblem
     MPIProblem(operator, u; kwargs...)
 
 The problem `min ||A x_l - u_l||^2 + penalties(x_l)` subject to the constraints for every frame `l`, as a
-`TomographicProblem` of Tomograph.jl. `A` is the operator of the [`ImagingModel`](@ref), or `operator` for images without
+`TomographicProblem` of TomographicProblems.jl. `A` is the operator of the [`ImagingModel`](@ref), or `operator` for images without
 a grid. All frames share the operator and one solver.
 
 * `u`: the measurement, with the frames as its last dimension. The other dimensions, such as frequency components and
@@ -39,7 +41,7 @@ a grid. All frames share the operator and one solver.
 * `background`: a [`BackgroundModel`](@ref). The solution then has the parts `particles` and `background`, and `penalties`
   and `constraints` apply to the particles unless they name a part with `OnPart`. It needs a solver with a weight per
   column, `Kaczmarz`, and a model without basis.
-* `penalties`, `constraints`: terms of Tomograph.jl
+* `penalties`, `constraints`: terms of TomographicProblems.jl
 
 ```julia
 x = solve(MPIProblem(S, u; penalties = [L2(0.1f0)], constraints = [PositiveProjection()]), KaczmarzSpec(; iterations = 10))
@@ -88,6 +90,12 @@ function MPIProblem(model::ImagingModel, u::AbstractArray; frametime = 1.0, weig
   return TomographicProblem(domain, frames; penalties, constraints)
 end
 
+"""
+    MPIReco.Iterative.onparticles(term)
+
+The penalty or constraint `term` on the particles of a joint estimation of particles and background: on the part
+`:particles`, unless it names a part itself.
+"""
 onparticles(term) = OnPart(:particles, term)
 onparticles(term::OnPart) = term
 

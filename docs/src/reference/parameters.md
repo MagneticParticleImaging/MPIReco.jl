@@ -7,7 +7,7 @@ default must be set.
 
 ## Which steps a plan has
 
-| plan | `pre` | `model` | `solverParams` |
+| plan | `pre` | `model` | `reco` |
 |:-----|:------|:--------|:---------------|
 | `"SinglePatch"` | [`CommonPreProcessingParameters`](@ref) | [`DenseSystemMatrixParameters`](@ref) | [`LeastSquaresSolverParameter`](@ref) |
 | `"SinglePatchSparse"` | the same | [`SparseSystemMatrixParameters`](@ref) | the same |
@@ -19,7 +19,7 @@ default must be set.
 | `"LowLevel"` | [`CommonPreProcessingParameters`](@ref) | [`CustomSystemMatrixParameters`](@ref) | the same |
 
 The steps `weighting` and `bgEstimation`, and the parameter `arrayType`, belong to
-[`IterativeParameters`](@ref) and exist in all plans. `"SinglePatchHandsFree"` runs on the CPU only.
+[`IterativeReconstruction`](@ref) and exist in all plans. `"SinglePatchHandsFree"` runs on the CPU only.
 
 ## The measurement: `pre`
 
@@ -125,7 +125,7 @@ The step `opParams` is by default [`RegularMultiPatchOperatorParameter`](@ref):
 | `dictSize` | `2` | the number of patterns, only for `"SinglePatchBGEstimation"` |
 | `β` | | the weight of the penalty on the background, only for `"SinglePatchBGEstimation"` |
 
-## The solver: `solverParams`
+## The solver: `reco`
 
 These are the parameters of [`LeastSquaresSolverParameter`](@ref) and, inside of it,
 [`RegularizationParameters`](@ref). See [Choose a Solver](@ref) and
@@ -135,7 +135,7 @@ These are the parameters of [`LeastSquaresSolverParameter`](@ref) and, inside of
 |:-----|:--------|:--------|
 | `solver` | `Kaczmarz` | the solver type of RegularizedLeastSquares.jl |
 | `iterations` | `10` | the number of iterations |
-| `penalties` | `[]` | penalties of Tomograph.jl, such as `L2(λ)`, `L1(λ)`, `TV(λ)` |
+| `penalties` | `[]` | penalties of TomographicProblems.jl, such as `L2(λ)`, `L1(λ)`, `TV(λ)` |
 | `constraints` | `ConstraintParameters()` | the constraints |
 | `enforcePositive` | `true` | real values that are not negative |
 | `enforceReal` | `true` | real values, has an effect only with `enforcePositive=false` |

@@ -1,38 +1,30 @@
-_module = "MPIReco"
-_type = "RecoPlan{IterativeReconstruction}"
+modality = "MPI"
+syntax = 1
+version = "0.1.0"
 
-[parameter]
-_module = "MPIReco"
-_type = "RecoPlan{IterativeParameters}"
+[plan]
+_type = "MPIReco.IterativeReconstruction"
 
-    [parameter.pre]
-    _module = "MPIReco"
-    _type = "RecoPlan{CommonPreProcessingParameters}"
+    [plan.bgEstimation]
+    _type = "MPIReco.NoBackgroundEstimationParameters"
 
-        [parameter.pre.measBGCorrection]
-        _module = "MPIReco"
-        _type = "RecoPlan{NoBackgroundCorrectionParameters}"
+    [plan.model]
+    _type = "MPIReco.CustomSystemMatrixParameters"
 
-    [parameter.model]
-    _module = "MPIReco"
-    _type = "RecoPlan{CustomSystemMatrixParameters}"
+    [plan.pre]
+    _type = "MPIReco.CommonPreProcessingParameters"
 
-    [parameter.weighting]
-    _module = "MPIReco"
-    _type = "RecoPlan{CustomWeightingParameters}"
+        [plan.pre.measBGCorrection]
+        _type = "MPIReco.NoBackgroundCorrectionParameters"
 
-    [parameter.bgEstimation]
-    _module = "MPIReco"
-    _type = "RecoPlan{NoBackgroundEstimationParameters}"
+    [plan.reco]
+    _type = "MPIReco.LeastSquaresSolverParameter"
 
-    [parameter.solverParams]
-    _module = "MPIReco"
-    _type = "RecoPlan{LeastSquaresSolverParameter}"
+        [plan.reco.regParams]
+        _type = "MPIReco.RegularizationParameters"
 
-        [parameter.solverParams.regParams]
-        _module = "MPIReco"
-        _type = "RecoPlan{RegularizationParameters}"
+            [plan.reco.regParams.constraints]
+            _type = "MPIReco.ConstraintParameters"
 
-            [parameter.solverParams.regParams.constraints]
-            _module = "MPIReco"
-            _type = "RecoPlan{ConstraintParameters}"
+    [plan.weighting]
+    _type = "MPIReco.CustomWeightingParameters"

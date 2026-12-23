@@ -1,7 +1,7 @@
 # # Use Penalties and Constraints
 #
 # Penalties favor images with certain properties, and constraints allow only certain images. Both
-# are terms of [Tomograph.jl](https://github.com/JuliaImageRecon/Tomograph.jl), whose names MPIReco
+# are terms of [TomographicProblems.jl](https://github.com/JuliaImageRecon/TomographicProblems.jl), whose names MPIReco
 # exports.
 
 using MPIReco

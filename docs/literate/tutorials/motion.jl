@@ -6,7 +6,7 @@
 # reconstructs a rotating phantom, measured with four patches in 3D.
 
 using MPIReco
-using Tomograms: axis
+using MPIReco.Tomograms: axis
 include(joinpath(pkgdir(MPIReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
@@ -46,7 +46,7 @@ size(x)
 # the reconstruction that ignores the motion, the rotating parts of the phantom appear as rings. In
 # the states they are separate objects, which move from state to state:
 
-using Tomograms: ImageDomain, Tomogram, geometry #hide
+using MPIReco.Tomograms: ImageDomain, Tomogram, geometry #hide
 function projection(x, frame) #hide
   mip = maximum(parent(x)[:, :, :, :, frame:frame]; dims=4) #hide
   Tomogram(mip, ImageDomain(geometry(x)[:, :, 1:1]; axes=merge(x.domain.axes, (; time=axis(x, :time)[1:1])))) #hide

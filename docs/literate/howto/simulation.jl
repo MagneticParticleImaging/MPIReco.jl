@@ -5,7 +5,7 @@
 # simulates a measurement of a single patch and one of several patches.
 
 using MPIReco, LinearAlgebra, Random
-using Tomograms: Tomogram
+using MPIReco.Tomograms: Tomogram
 include(joinpath(pkgdir(MPIReco), "docs", "utils", "figures.jl")) #hide
 nothing #hide
 
