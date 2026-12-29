@@ -30,7 +30,7 @@ params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAver
 #
 # The dimensions of the images are `:x`, `:y`, `:z`, `:contrast` and `:time`.
 
-images = map([("L2", L2(0.2f0)), ("L1", L1(0.05f0)), ("TV", TV(0.05f0; dims=(:x, :y)))]) do (name, penalties)
+images = map([("L2", L2(0.4f0)), ("L1", L1(0.05f0)), ("TV", TV(0.05f0; dims=(:x, :y)))]) do (name, penalties)
   (name, reconstruct("SinglePatch", measurement; params..., solver=FISTA, iterations=1000, penalties))
 end
 fig = images_figure(images; colorrange=:each) #hide
@@ -45,7 +45,7 @@ nothing #hide
 # once:
 
 x = reconstruct("SinglePatch", measurement; params..., solver=ADMM, iterations=20,
-                penalties=[TV(0.01f0; dims=(:x, :y)), L1(0.01f0)]);
+                penalties=[TV(0.005f0; dims=(:x, :y)), L1(0.005f0)]);
 
 # ## Choosing constraints
 #

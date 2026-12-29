@@ -92,10 +92,19 @@
   end
 
   @testset "Plans" begin
-    for name in plannames(MPI())
+    for name in MPIRecoPlans()
       @test MPIRecoPlan(name) isa RecoPlan
     end
     @test testplans(MPI())
+    # the shorthands for forms
+    mktempdir() do dir
+      form = RecoForm(MPIRecoPlan("SinglePatch"), [FormEntry(:iterations, "reco.iterations")]; label = "Own")
+      saveForm(joinpath(dir, "ownform.toml"), form, MPI())
+      addplans!(MPI(), dir)
+      @test "ownform" in getproperty.(MPIRecoForms(), :name)
+      @test MPIRecoForm("ownform"; iterations = 3).iterations == 3
+      filter!(!=(normpath(dir)), AbstractImageReconstruction.registry(MPI()).paths)
+    end
     @test occursin("version = \"0.1.0\"", sprint(savePlan, MPIRecoPlan("SinglePatch")))
   end
 end

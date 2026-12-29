@@ -18,10 +18,10 @@ params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAver
 
 # ## Finding a plan
 #
-# `plannames` of AbstractImageReconstruction.jl lists the plans of the modality [`MPI`](@ref).
+# [`MPIRecoPlans`](@ref) lists the plans of the modality [`MPI`](@ref).
 # They are TOML files, and their names are used without the ending:
 
-plannames(MPI())
+MPIRecoPlans()
 
 # [Algorithms and Plans](@ref) describes them.
 #

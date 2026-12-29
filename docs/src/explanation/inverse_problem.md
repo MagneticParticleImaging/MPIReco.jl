@@ -11,7 +11,7 @@ Matrices and Calibration](@ref)). The particle concentration `c` gives the measu
 to noise and the errors of the calibration. The plans solve
 
 ```math
-\min_{c \in C} \; \lVert W (S c - u) \rVert_2^2 + \sum_k R_k(c),
+\min_{c \in C} \; \frac{1}{2} \lVert W (S c - u) \rVert_2^2 + \sum_k R_k(c),
 ```
 
 The first term measures how well the image fits the measurement, and the diagonal matrix `W` contains
@@ -31,7 +31,7 @@ without penalties and constraints the noise would be amplified without limit.
   averages ([Correct the Background](@ref)).
 - **The weights** `W` come from the step `weighting` ([Weight the Frequency Components](@ref)).
 - **The penalties** ``R_k`` are the parameter `penalties`, for example `L2(λ)`, which is
-  ``λ \lVert c \rVert_2^2``. By default, their weights are scaled with the mean
+  ``\frac{λ}{2} \lVert c \rVert_2^2``. By default, their weights are scaled with the mean
   squared norm of the columns of the system matrix ([Choose a Solver](@ref)).
 - **The constraints** ``C`` are by default the real images without negative values
   ([Use Penalties and Constraints](@ref)).
@@ -43,7 +43,7 @@ TomographicProblems.jl.
 
 With the plan `"SinglePatchBGEstimation"`, the measurement is modeled as `u ≈ S c + B b`. The columns
 of `B` are patterns of the background, and `b` contains their unknown amplitudes. The plan solves for
-`c` and `b` together, with the penalty ``β \lVert b \rVert_2^2``
+`c` and `b` together, with the penalty ``\frac{β}{2} \lVert b \rVert_2^2``
 ([Correct the Background](@ref)).
 
 ## How the solvers differ
@@ -57,8 +57,7 @@ of `B` are patterns of the background, and `b` contains their unknown amplitudes
   last iteration.
 - **FISTA**, **POGM** and **OptISTA** alternate a gradient step for the first term with the proximal
   map of the penalty, a step that moves the image toward smaller values of the penalty. They support
-  penalties such as `L1(λ)` and `TV(λ)`. Their problem has a factor of ½ before the first term
-  ([Choose a Solver](@ref)).
+  penalties such as `L1(λ)` and `TV(λ)`.
 - **ADMM** and **Split Bregman** split the problem into a least-squares part, which is solved with the
   conjugate gradient method, and a part for the penalties. They support several penalties at once.
 

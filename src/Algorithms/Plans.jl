@@ -4,7 +4,7 @@ const DEFAULT_PLANS_PATH = @path joinpath(@__DIR__, "..", "..", "config")
 const PLANS = PlanRegistry(modules = [MPIReco, MPIFiles, RegularizedLeastSquares, TomographicProblems])
 AbstractImageReconstruction.registry(::MPI) = PLANS
 
-export MPIRecoPlan
+export MPIRecoPlan, MPIRecoPlans, MPIRecoForm, MPIRecoForms
 """
     MPIRecoPlan(name; kwargs...) -> RecoPlan
 
@@ -14,6 +14,30 @@ of a plan in a folder added with `addplans!(MPI(), folder)` or listed in the env
 `MPIRECO_PLAN_DIRS`, or the path of a plan file. `build(plan)` gives the algorithm.
 """
 MPIRecoPlan(name::AbstractString; kwargs...) = RecoPlan(MPI(), name; kwargs...)
+
+"""
+    MPIRecoPlans() -> Vector{String}
+
+The names of the plans of the modality [`MPI`](@ref) for [`MPIRecoPlan`](@ref) and `reconstruct`: `RecoPlans(MPI())` of
+AbstractImageReconstruction.jl.
+"""
+MPIRecoPlans() = RecoPlans(MPI())
+
+"""
+    MPIRecoForm(name; kwargs...) -> RecoForm
+
+The form `name` of the modality [`MPI`](@ref) with the settings `kwargs`: `RecoForm(MPI(), name; kwargs...)` of
+AbstractImageReconstruction.jl. `name` is one of the names in [`MPIRecoForms`](@ref) or the path of a file with a form.
+"""
+MPIRecoForm(name::AbstractString; kwargs...) = RecoForm(MPI(), name; kwargs...)
+
+"""
+    MPIRecoForms()
+
+The forms of the modality [`MPI`](@ref) with their names, labels and help texts: `RecoForms(MPI())` of
+AbstractImageReconstruction.jl.
+"""
+MPIRecoForms() = RecoForms(MPI())
 
 """
     reconstruct(name::AbstractString, data::MPIFile; cache = false, kwargs...)

@@ -63,6 +63,6 @@ x = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=L
 x = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=L2(0.1f0),
                 normalizeReg=SystemMatrixBasedNormalization());
 
-# The same weight `λ` does not give the same image with every solver: `Kaczmarz`, `CGNR` and `ADMM`
-# minimize `||S c - u||² + λ ||c||²`, and `FISTA`, `POGM` and `OptISTA` the same with a factor of ½
-# before the first term. To get the same image with the latter, use half the weight.
+# A weight `λ` means the same for every solver: they minimize `½||S c - u||² + R(c)`, where `L2(λ)` is
+# `λ/2 ||c||²`. The exception is a further penalty of `Kaczmarz`, which is applied once after each iteration.
+# Its weight cannot be compared to that of other solvers.
