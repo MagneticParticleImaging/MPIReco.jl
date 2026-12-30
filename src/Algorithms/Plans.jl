@@ -40,12 +40,15 @@ AbstractImageReconstruction.jl.
 MPIRecoForms() = RecoForms(MPI())
 
 """
-    reconstruct(name::AbstractString, data::MPIFile; cache = false, kwargs...)
+    reconstruct(name::AbstractString, data::MPIFile; cache = true, kwargs...)
 
 Reconstruct `data` with the plan `name` of the modality [`MPI`](@ref), with the parameters `kwargs`:
 `reconstruct(MPI(), name, data; cache, kwargs...)` of AbstractImageReconstruction.jl. `name` is the name of a
-plan, such as `"SinglePatch"`, or the path of a plan file, see [`MPIRecoPlan`](@ref). With `cache = true`, the plan
-is loaded once and later calls reuse its cached results, such as the system matrix.
+plan, such as `"SinglePatch"`, or the path of a plan file, see [`MPIRecoPlan`](@ref).
+
+Later calls with the same name reuse cached results, such as the system matrix, as long as what they depend on is the same.
+The results stay in memory: `cache = false` turns this off for a call, `emptycaches!(MPI())` frees the memory, and
+`cachesize!(MPI(), n)` sets how many plans keep their results, 3 by default.
 
 # Examples
 ```julia

@@ -23,12 +23,12 @@
   params[:penalties] = [L2(0.0f0)]
   params[:solver] = Kaczmarz
 
-  # Default is no caching
-  reconstruct("SinglePatch", b; params...)
+  # No caching
+  reconstruct("SinglePatch", b; cache = false, params...)
   @test isempty(MPIReco.PLANS.plans)
 
-  # Enable caching
-  reconstruct("SinglePatch", b; cache = true, params...)
+  # Default is caching
+  reconstruct("SinglePatch", b; params...)
   @test !isempty(MPIReco.PLANS.plans)
 
   # Cache clearing (Kinda hacky because the testset depends on this already)
@@ -36,12 +36,12 @@
   @test isempty(MPIReco.PLANS.plans)
 
   # Test that repeated reconstructions result in same result
-  c1 = reconstruct("SinglePatch", b; cache = true, params...)
-  c2 = reconstruct("SinglePatch", b; cache = true, params...)
+  c1 = reconstruct("SinglePatch", b; params...)
+  c2 = reconstruct("SinglePatch", b; params...)
   @test isapprox(parent(c1), parent(c2))
   # Test changed reconstructions don't result in same result
-  c1 = reconstruct("SinglePatch", b; cache = true, params..., SNRThresh = 5)
-  c2 = reconstruct("SinglePatch", b; cache = true, params..., SNRThresh = 2)
+  c1 = reconstruct("SinglePatch", b; params..., SNRThresh = 5)
+  c2 = reconstruct("SinglePatch", b; params..., SNRThresh = 2)
   @test !isapprox(parent(c1), parent(c2))
   # Including weights
   plan = MPIRecoPlan("SinglePatch"; params...)

@@ -44,19 +44,23 @@ cachesize!(plan, :systemmatrix, 6);
 
 # ## Calling a plan by name repeatedly
 #
-# `reconstruct(name, ...)` loads the plan again in every call, and its caches are empty. With
-# `cache = true`, MPIReco keeps the plan with its caches for the next call with the same name:
+# `reconstruct(name, ...)` keeps the plan with its caches for the next call with the same name, so the
+# second call here does not read the system matrix again:
 
-x1 = reconstruct("SinglePatch", measurement; cache=true, params..., iterations=3, penalties=L2(0.1f0))
-x2 = reconstruct("SinglePatch", measurement; cache=true, params..., iterations=10, penalties=L2(0.1f0));
+x1 = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=L2(0.1f0))
+x2 = reconstruct("SinglePatch", measurement; params..., iterations=10, penalties=L2(0.1f0));
 
 # Each call sets its keywords on a copy of the kept plan, so the keywords of one call do not carry over
-# to the next. The plan is loaded again if its file changed.
+# to the next. The plan is loaded again if its file changed. With `cache=false`, a call neither uses nor
+# keeps a plan.
 #
 # ## Freeing the memory
 #
-# The kept plans and their caches use memory until they are released:
+# The kept plans and their caches use memory, on a GPU also its memory. MPIReco keeps the 3 plans that were used
+# last. `cachesize!` changes this number, and `emptycaches!` releases the memory:
 
-emptycaches!(MPI()) # all kept plans
-emptycaches!(plan)          # the caches of one plan
+cachesize!(MPI(), 1)  # keep one plan
+emptycaches!(MPI())   # all kept plans
+emptycaches!(plan)    # the caches of one plan
+cachesize!(MPI(), 3)
 nothing #hide

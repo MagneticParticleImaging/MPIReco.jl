@@ -47,7 +47,8 @@ norm(parent(x_gpu) - parent(x_cpu)) / norm(parent(x_cpu))
 #
 # The memory of the GPU must hold the system matrix, the measurement and the vectors of the solver.
 # The plans keep the system matrix on the GPU for the next reconstruction
-# ([Cache Intermediate Results](@ref)). `emptycaches!(plan)` releases it. A smaller number of
+# ([Cache Intermediate Results](@ref)). `emptycaches!(MPI())` releases it, or `emptycaches!(plan)` for a plan of
+# your own. A smaller number of
 # frequency components ([Select Frequency Components](@ref)) reduces the memory.
 #
 # ## Reconstructing several patches
