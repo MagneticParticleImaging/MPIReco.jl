@@ -50,7 +50,7 @@ RelocatableFolders = "1"
 SparseArrays = "1"
 Statistics = "1"
 Tomograms = "0.2"
-TomographicProblems = "0.1"
+TomographicProblems = "0.2"
 Unitful = "1.13, 1.14, 1.15, 1.16, 1.17"
 julia = "1.10"
 
@@ -71,8 +71,4 @@ Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 test = ["Test", "LazyArtifacts", "Scratch", "ImageMagick", "ImageQualityIndexes", "ImageCore", "Unitful", "JLArrays", "Tomograms", "Logging", "Random"]
 
 [sources]
-AbstractImageReconstruction = {path = "../AbstractImageReconstruction"}
 MPIFiles = {path = "../MPIFiles.jl"}
-Tomograms = {path = "../Tomograms.jl"}
-TomographicProblems = {path = "../TomographicProblems.jl"}
-RegularizedLeastSquares = {path = "../RegularizedLeastSquares"}
