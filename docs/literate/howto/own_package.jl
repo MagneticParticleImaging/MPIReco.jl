@@ -68,7 +68,7 @@ nothing #hide
 
 # Plans should contain the structure of the reconstruction, and values only where they belong to the
 # method. Parameters that depend on the scanner or the measurement are set by the user
-# ([Configure a Reconstruction with Plans](@ref)).
+# ([Configure a Reconstruction](@ref)).
 #
 # A plan with the name of a plan of MPIReco replaces it, because the folders that were added last are
 # searched first. Choose a new name to avoid this.

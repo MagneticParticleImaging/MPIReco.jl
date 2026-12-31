@@ -16,6 +16,7 @@ using ProgressMeter
 using RegularizedLeastSquares
 using RegularizedLeastSquares.LinearOperators
 using SparseArrays
+using TomographicProblems: AbstractLinearSolverSpec, KaczmarzSpec
 import Base: eltype, getindex, iterate, length, size
 import LinearAlgebra: mul!
 import MPIFiles: calibFov, calibSize, filterFrequencies

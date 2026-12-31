@@ -14,7 +14,7 @@ nothing #hide
 sf = MPIFile(joinpath(datadir, "calibrations", "7.mdf"))
 measurement = MPIFile(joinpath(datadir, "measurements", "20211226_204612_Dice", "1.mdf"))
 params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAverages=10,
-          iterations=3, penalties=L2(0.1f0))
+          iterations=3, penalties=[L2(0.1f0)])
 x = reconstruct("SinglePatch", measurement; params...);
 
 # ## Changing the number of voxels

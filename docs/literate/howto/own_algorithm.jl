@@ -53,8 +53,9 @@ concentration = only(tracerConcentration(sf))
 freqFilter = SNRThresholdFrequencyFilterParameter(; minFreq=80e3, recChannels=1:2, SNRThresh=2)
 reconstruction = IterativeReconstruction(; pre=CommonPreProcessingParameters(; frames=1:10, numAverages=10),
                                          model=DenseSystemMatrixParameters(; sf, freqFilter),
-                                         reco=LeastSquaresSolverParameter(; iterations=3,
-                                                                          regParams=RegularizationParameters(; penalties=L2(0.1f0))))
+                                         reco=LeastSquaresSolverParameter(;
+                                           solver=KaczmarzSpec(; iterations=3, normalizeReg=SystemMatrixBasedNormalization()),
+                                           regParams=RegularizationParameters(; penalties=[L2(0.1f0)])))
 algo = ConcentrationReconstruction(; reconstruction, concentration)
 x = reconstruct(algo, measurement)
 
@@ -79,7 +80,7 @@ dir = mktempdir()
 savePlan(joinpath(dir, "Concentration.toml"), plan)
 addplans!(MPI(), dir)
 x2 = reconstruct("Concentration", measurement; sf, concentration, minFreq=80e3, recChannels=1:2, SNRThresh=2,
-                 frames=1:10, numAverages=10, iterations=3, penalties=L2(0.1f0))
+                 frames=1:10, numAverages=10, iterations=3, penalties=[L2(0.1f0)])
 parent(x2) ≈ parent(x)
 
 filter!(!=(normpath(abspath(dir))), MPIReco.PLANS.paths) #hide

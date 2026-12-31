@@ -1,0 +1,592 @@
+modality = "MPI"
+syntax = 1
+version = "0.1.0"
+
+[plan]
+_type = "MPIReco.IterativeReconstruction"
+
+    [plan.bgEstimation]
+    _type = "MPIReco.NoBackgroundEstimationParameters"
+
+    [plan.model]
+    _type = "MPIReco.CustomSystemMatrixParameters"
+
+    [plan.pre]
+    _type = "MPIReco.CommonPreProcessingParameters"
+
+        [plan.pre.measBGCorrection]
+        _type = "MPIReco.NoBackgroundCorrectionParameters"
+
+    [plan.reco]
+    _type = "MPIReco.LeastSquaresSolverParameter"
+
+        [plan.reco.regParams]
+        _type = "MPIReco.RegularizationParameters"
+
+            [plan.reco.regParams.constraints]
+            _type = "MPIReco.ConstraintParameters"
+
+        [plan.reco.solver]
+        _type = "TomographicProblems.RegLS.KaczmarzSpec"
+
+            [plan.reco.solver.normalizeReg]
+            _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                [plan.reco.solver.normalizeReg._value]
+
+    [plan.weighting]
+    _type = "MPIReco.CustomWeightingParameters"
+
+[form]
+label = "Arrays"
+help = "Reconstruction of an array with an operator, without files."
+
+    [[form.entries]]
+    key = "S"
+    target = "model.S"
+    label = "Operator"
+    group = "System matrix"
+    [[form.entries]]
+    key = "grid"
+    target = "model.grid"
+    label = "Grid"
+    group = "System matrix"
+    [[form.entries]]
+    key = "space"
+    target = "model.space"
+    label = "Space"
+    group = "System matrix"
+    [[form.entries]]
+    key = "op"
+    target = "model.op"
+    label = "Basis"
+    group = "System matrix"
+    [[form.entries]]
+    key = "solver"
+    target = "reco.solver"
+    label = "Solver"
+    group = "Solver"
+
+        [[form.entries.choices]]
+        name = "Kaczmarz"
+        help = "Uses one frequency component after the other, needs few iterations. For L2 penalties and one other."
+
+            [[form.entries.choices.entries]]
+            key = "iterations"
+            target = "iterations"
+            label = "Iterations"
+            group = "Solver"
+            limits = [1, 10000]
+            [[form.entries.choices.entries]]
+            key = "shuffleRows"
+            target = "shuffleRows"
+            label = "Shuffled rows"
+            group = "Solver"
+            [[form.entries.choices.entries]]
+            key = "normalizeReg"
+            target = "normalizeReg"
+            label = "Penalty scaling"
+            help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "matrix"
+                [[form.entries.choices.entries.choices]]
+                name = "measurement"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.NoNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+            [[form.entries.choices.entries]]
+            key = "randomized"
+            target = "randomized"
+            label = "Random rows"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "subMatrixFraction"
+            target = "subMatrixFraction"
+            label = "Fraction of random rows"
+            group = "Advanced solver options"
+            limits = [0, 1]
+            [[form.entries.choices.entries]]
+            key = "greedy_randomized"
+            target = "greedy_randomized"
+            label = "Greedy random rows"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "seed"
+            target = "seed"
+            label = "Random seed"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "theta"
+            target = "theta"
+            label = "Greedy relaxation"
+            group = "Advanced solver options"
+        [[form.entries.choices]]
+        name = "CGNR"
+        help = "Conjugate gradients, also fast on a GPU. Takes only L2 penalties."
+
+            [form.entries.choices.value]
+            _type = "TomographicProblems.RegLS.CGNRSpec"
+
+                [form.entries.choices.value.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [form.entries.choices.value.normalizeReg._value]
+
+            [[form.entries.choices.entries]]
+            key = "iterations"
+            target = "iterations"
+            label = "Iterations"
+            group = "Solver"
+            limits = [1, 10000]
+            [[form.entries.choices.entries]]
+            key = "normalizeReg"
+            target = "normalizeReg"
+            label = "Penalty scaling"
+            help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "matrix"
+                [[form.entries.choices.entries.choices]]
+                name = "measurement"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.NoNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+            [[form.entries.choices.entries]]
+            key = "relTol"
+            target = "relTol"
+            label = "Relative tolerance"
+            group = "Advanced solver options"
+        [[form.entries.choices]]
+        name = "FISTA"
+        help = "Accelerated gradient steps, for one penalty."
+
+            [form.entries.choices.value]
+            _type = "TomographicProblems.RegLS.FISTASpec"
+            restart = "none"
+
+                [form.entries.choices.value.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [form.entries.choices.value.normalizeReg._value]
+
+            [[form.entries.choices.entries]]
+            key = "iterations"
+            target = "iterations"
+            label = "Iterations"
+            group = "Solver"
+            limits = [1, 10000]
+            [[form.entries.choices.entries]]
+            key = "rho"
+            target = "rho"
+            label = "Step size"
+            group = "Solver"
+            [[form.entries.choices.entries]]
+            key = "restart"
+            target = "restart"
+            label = "Restart"
+            group = "Solver"
+
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+                [[form.entries.choices.entries.choices]]
+                name = "gradient"
+                value = "gradient"
+            [[form.entries.choices.entries]]
+            key = "normalizeReg"
+            target = "normalizeReg"
+            label = "Penalty scaling"
+            help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "matrix"
+                [[form.entries.choices.entries.choices]]
+                name = "measurement"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.NoNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+            [[form.entries.choices.entries]]
+            key = "theta"
+            target = "theta"
+            label = "Acceleration start"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "relTol"
+            target = "relTol"
+            label = "Relative tolerance"
+            group = "Advanced solver options"
+        [[form.entries.choices]]
+        name = "OptISTA"
+        help = "A variant of FISTA with optimized steps."
+
+            [form.entries.choices.value]
+            _type = "TomographicProblems.RegLS.OptISTASpec"
+
+                [form.entries.choices.value.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [form.entries.choices.value.normalizeReg._value]
+
+            [[form.entries.choices.entries]]
+            key = "iterations"
+            target = "iterations"
+            label = "Iterations"
+            group = "Solver"
+            limits = [1, 10000]
+            [[form.entries.choices.entries]]
+            key = "rho"
+            target = "rho"
+            label = "Step size"
+            group = "Solver"
+            [[form.entries.choices.entries]]
+            key = "normalizeReg"
+            target = "normalizeReg"
+            label = "Penalty scaling"
+            help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "matrix"
+                [[form.entries.choices.entries.choices]]
+                name = "measurement"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.NoNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+            [[form.entries.choices.entries]]
+            key = "theta"
+            target = "theta"
+            label = "Acceleration start"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "relTol"
+            target = "relTol"
+            label = "Relative tolerance"
+            group = "Advanced solver options"
+        [[form.entries.choices]]
+        name = "POGM"
+        help = "A variant of FISTA that often needs fewer iterations."
+
+            [form.entries.choices.value]
+            _type = "TomographicProblems.RegLS.POGMSpec"
+            restart = "none"
+
+                [form.entries.choices.value.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [form.entries.choices.value.normalizeReg._value]
+
+            [[form.entries.choices.entries]]
+            key = "iterations"
+            target = "iterations"
+            label = "Iterations"
+            group = "Solver"
+            limits = [1, 10000]
+            [[form.entries.choices.entries]]
+            key = "rho"
+            target = "rho"
+            label = "Step size"
+            group = "Solver"
+            [[form.entries.choices.entries]]
+            key = "restart"
+            target = "restart"
+            label = "Restart"
+            group = "Solver"
+
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+                [[form.entries.choices.entries.choices]]
+                name = "gradient"
+                value = "gradient"
+            [[form.entries.choices.entries]]
+            key = "normalizeReg"
+            target = "normalizeReg"
+            label = "Penalty scaling"
+            help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "matrix"
+                [[form.entries.choices.entries.choices]]
+                name = "measurement"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.NoNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+            [[form.entries.choices.entries]]
+            key = "theta"
+            target = "theta"
+            label = "Acceleration start"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "sigma_fac"
+            target = "sigma_fac"
+            label = "Momentum factor"
+            group = "Advanced solver options"
+            limits = [0, 1]
+            [[form.entries.choices.entries]]
+            key = "relTol"
+            target = "relTol"
+            label = "Relative tolerance"
+            group = "Advanced solver options"
+        [[form.entries.choices]]
+        name = "ADMM"
+        help = "Splits the problem, for several penalties."
+
+            [form.entries.choices.value]
+            _type = "TomographicProblems.RegLS.ADMMSpec"
+            vary_rho = "none"
+
+                [form.entries.choices.value.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [form.entries.choices.value.normalizeReg._value]
+
+            [[form.entries.choices.entries]]
+            key = "iterations"
+            target = "iterations"
+            label = "Iterations"
+            group = "Solver"
+            limits = [1, 10000]
+            [[form.entries.choices.entries]]
+            key = "rho"
+            target = "rho"
+            label = "Penalty parameter"
+            group = "Solver"
+            [[form.entries.choices.entries]]
+            key = "iterationsCG"
+            target = "iterationsCG"
+            label = "Inner CG iterations"
+            group = "Solver"
+            limits = [1, 1000]
+            [[form.entries.choices.entries]]
+            key = "normalizeReg"
+            target = "normalizeReg"
+            label = "Penalty scaling"
+            help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "matrix"
+                [[form.entries.choices.entries.choices]]
+                name = "measurement"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.NoNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+            [[form.entries.choices.entries]]
+            key = "vary_rho"
+            target = "vary_rho"
+            label = "Penalty adaptation"
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+                [[form.entries.choices.entries.choices]]
+                name = "balance"
+                value = "balance"
+                [[form.entries.choices.entries.choices]]
+                name = "PnP"
+                value = "PnP"
+            [[form.entries.choices.entries]]
+            key = "relTol"
+            target = "relTol"
+            label = "Relative tolerance"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "absTol"
+            target = "absTol"
+            label = "Absolute tolerance"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "tolInner"
+            target = "tolInner"
+            label = "Inner CG tolerance"
+            group = "Advanced solver options"
+        [[form.entries.choices]]
+        name = "SplitBregman"
+        help = "Splits the problem like ADMM, with an additional loop."
+
+            [form.entries.choices.value]
+            _type = "TomographicProblems.RegLS.SplitBregmanSpec"
+
+                [form.entries.choices.value.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [form.entries.choices.value.normalizeReg._value]
+
+            [[form.entries.choices.entries]]
+            key = "iterations"
+            target = "iterations"
+            label = "Iterations"
+            group = "Solver"
+            limits = [1, 10000]
+            [[form.entries.choices.entries]]
+            key = "iterationsInner"
+            target = "iterationsInner"
+            label = "Inner iterations"
+            group = "Solver"
+            limits = [1, 1000]
+            [[form.entries.choices.entries]]
+            key = "rho"
+            target = "rho"
+            label = "Penalty parameter"
+            group = "Solver"
+            [[form.entries.choices.entries]]
+            key = "iterationsCG"
+            target = "iterationsCG"
+            label = "Inner CG iterations"
+            group = "Solver"
+            limits = [1, 1000]
+            [[form.entries.choices.entries]]
+            key = "normalizeReg"
+            target = "normalizeReg"
+            label = "Penalty scaling"
+            help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "matrix"
+                [[form.entries.choices.entries.choices]]
+                name = "measurement"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.NoNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+            [[form.entries.choices.entries]]
+            key = "relTol"
+            target = "relTol"
+            label = "Relative tolerance"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "absTol"
+            target = "absTol"
+            label = "Absolute tolerance"
+            group = "Advanced solver options"
+            [[form.entries.choices.entries]]
+            key = "tolInner"
+            target = "tolInner"
+            label = "Inner CG tolerance"
+            group = "Advanced solver options"
+        [[form.entries.choices]]
+        name = "PseudoInverse"
+        help = "Solves the problem directly with a decomposition of the whole system matrix. Takes only L2 penalties."
+
+            [form.entries.choices.value]
+            _type = "TomographicProblems.RegLS.PseudoInverseSpec"
+
+                [form.entries.choices.value.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [form.entries.choices.value.normalizeReg._value]
+
+            [[form.entries.choices.entries]]
+            key = "normalizeReg"
+            target = "normalizeReg"
+            label = "Penalty scaling"
+            help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+            group = "Advanced solver options"
+
+                [[form.entries.choices.entries.choices]]
+                name = "matrix"
+                [[form.entries.choices.entries.choices]]
+                name = "measurement"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+                [[form.entries.choices.entries.choices]]
+                name = "none"
+
+                    [form.entries.choices.entries.choices.value]
+                    _type = "RegularizedLeastSquares.NoNormalization"
+
+                        [form.entries.choices.entries.choices.value._value]
+    [[form.entries]]
+    key = "penalties"
+    target = "reco.regParams.penalties"
+    label = "Penalties"
+    group = "Regularization"
+    [[form.entries]]
+    key = "enforcePositive"
+    target = "reco.regParams.constraints.enforcePositive"
+    label = "Positive values"
+    group = "Regularization"
+    [[form.entries]]
+    key = "enforceReal"
+    target = "reco.regParams.constraints.enforceReal"
+    label = "Real values"
+    group = "Regularization"
+    [[form.entries]]
+    key = "weights"
+    target = "weighting.weights"
+    label = "Weights"
+    group = "Weights"
+    [[form.entries]]
+    key = "arrayType"
+    target = "arrayType"
+    label = "Device"
+    group = "Computation"

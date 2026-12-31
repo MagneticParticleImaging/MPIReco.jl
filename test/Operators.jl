@@ -31,11 +31,11 @@ MPIReco.RegularizedLeastSquares.kaczmarz_update!(A::RowScaledMatrix, x::Abstract
   lowlevel(S, solver; kwargs...) = (Random.seed!(2);
     parent(reconstruct("LowLevel", u; S, solver, iterations = 20, penalties = [L2(0.01f0)], kwargs...)))
 
-  @testset "$solver with $(nameof(typeof(normalizeReg)))" for solver in (CGNR, FISTA, POGM, ADMM),
+  @testset "$(solver) with $(nameof(typeof(normalizeReg)))" for solver in ("CGNR", "FISTA", "POGM", "ADMM"),
       normalizeReg in (NoNormalization(), SystemMatrixBasedNormalization())
     @test lowlevel(op, solver; normalizeReg) ≈ lowlevel(matrix, solver; normalizeReg)
   end
-  @test lowlevel(RowScaledMatrix(op), Kaczmarz) ≈ lowlevel(transpose(permutedims(matrix)), Kaczmarz)
+  @test lowlevel(RowScaledMatrix(op), "Kaczmarz") ≈ lowlevel(transpose(permutedims(matrix)), "Kaczmarz")
 
   x = zeros(ComplexF32, 20)
   @test !hasrowaccess(op, x)
@@ -53,7 +53,7 @@ MPIReco.RegularizedLeastSquares.kaczmarz_update!(A::RowScaledMatrix, x::Abstract
     @test size(op) == size(matrix)
     @test [rownorm²(op, k) for k in axes(op, 1)] ≈ vec(sum(abs2, matrix, dims = 2))
     u = reshape(matrix * rand(ComplexF32, size(matrix, 2)), :, 1)
-    reco(S) = parent(reconstruct("LowLevel", u; S, solver = Kaczmarz, iterations = 20, penalties = L2(0.01f0)))
+    reco(S) = parent(reconstruct("LowLevel", u; S, solver = "Kaczmarz", iterations = 20, penalties = [L2(0.01f0)]))
     @test reco(op) ≈ reco(transpose(permutedims(matrix)))
   end
 
@@ -93,8 +93,8 @@ MPIReco.RegularizedLeastSquares.kaczmarz_update!(A::RowScaledMatrix, x::Abstract
     S, grid = getSF(bSF, freqs, nothing, Kaczmarz)
     u = getMeasurementsFD(b; frequencies = freqs, frames = 1:1, spectralLeakageCorrection = true)
     c = reconstruct("SinglePatch", b; sf = bSF, SNRThresh = 5, minFreq = 80e3, frames = 1:1, spectralLeakageCorrection = true,
-                    iterations = 3, penalties = L2(0.1f0))
-    data = MPIReco.gridresult(parent(reconstruct("LowLevel", u; S, iterations = 3, penalties = L2(0.1f0), solver = Kaczmarz)), grid, bSF)
+                    iterations = 3, penalties = [L2(0.1f0)])
+    data = MPIReco.gridresult(parent(reconstruct("LowLevel", u; S, iterations = 3, penalties = [L2(0.1f0)], solver = "Kaczmarz")), grid, bSF)
     image = initImage(bSF, b, 1, 1, grid)
     image .= data
     @test parent(image) ≈ parent(c)

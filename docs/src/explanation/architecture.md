@@ -61,7 +61,7 @@ A plan describes an algorithm whose parameters do not all have values yet. It ca
 TOML file. The plans of MPIReco contain the structure of the reconstructions, the caches of the
 steps, and links between parameters: for example, the grid of the image is taken from the
 calibration as soon as `sf` is set. The other parameters have defaults or are set when the plan is
-used ([Configure a Reconstruction with Plans](@ref)).
+used ([Configure a Reconstruction](@ref)).
 
 Each step is a parameter with an abstract supertype and can be replaced by a custom type
 ([Add Parameters of Your Own](@ref)). [Add a Reconstruction Algorithm](@ref) shows how to combine

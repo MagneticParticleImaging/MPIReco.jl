@@ -45,7 +45,7 @@ makedocs(;
         "Average and Group Periods" => "generated/howto/periods.md",
       ],
       "Reconstruction" => [
-        "Configure a Reconstruction with Plans" => "generated/howto/plans.md",
+        "Configure a Reconstruction" => "generated/howto/plans.md",
         "Choose the Image Grid" => "generated/howto/grid.md",
         "Choose a Solver" => "generated/howto/solver.md",
         "Use Penalties and Constraints" => "generated/howto/penalties.md",
@@ -76,7 +76,7 @@ makedocs(;
       "Imaging Operators" => "generated/explanation/operators.md",
     ],
     "Reference" => [
-      "Reconstruction Parameters" => "reference/parameters.md",
+      "Reconstructions" => "reference/reconstructions.md",
       "API" => [
         "Algorithms and Plans" => "reference/plans.md",
         "Preprocessing" => "reference/preprocessing.md",

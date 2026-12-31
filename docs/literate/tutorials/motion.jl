@@ -38,7 +38,7 @@ x_static = reconstruct("MultiPatch", measurement; params..., frames=1:1, tfCorre
 # the time window around each state, in periods of the drive field, and `windowType` its shape:
 
 x = reconstruct("MultiPatchMotion", measurement; params..., frames=1:2, choosePeak=4, higherHarmonic=4,
-                alpha=1.2, windowType=1)
+                alpha=1.2, windowType="Hann")
 size(x)
 
 # The last dimension of the image contains the states of one period of the motion. The figure shows

@@ -25,22 +25,30 @@ steps, so a change of the solver does not read the files again.
 @reconstruction struct IterativeReconstruction{PR <: AbstractMPIPreProcessingParameters,
                                                M <: AbstractImagingModelParameters, W <: AbstractWeightingParameters,
                                                B <: AbstractBackgroundEstimationParameters,
-                                               S <: AbstractSolverParameters, arrT <: AbstractArray} <:
+                                               S <: AbstractSolverParameters, arrT <: AbstractArray,
+                                               I <: Union{Nothing, ImagingModel}, V <: Union{Nothing, AbstractVector},
+                                               BG <: Union{Nothing, BackgroundModel}} <:
                        AbstractMPIRecoAlgorithm
+  "Loading and processing of the measurement."
   pre::PR = CommonPreProcessingParameters()
+  "System matrix and grid of the image."
   model::M
+  "Weights of the frequency components."
   weighting::W = NoWeightingParameters()
+  "Estimation of a background together with the image."
   bgEstimation::B = NoBackgroundEstimationParameters()
+  "Solver with the penalties and constraints."
   reco::S = LeastSquaresSolverParameter()
+  "Array type of the solver. An array type of a GPU package, such as `CuArray`, runs it on the GPU."
   arrayType::Type{arrT} = Array
   "Frequency components of the model, or `nothing` for all"
   @state frequencies::Union{Nothing, Vector{CartesianIndex{2}}}
   "Model in the memory of `arrayType`, or `nothing` if it depends on the measurement"
-  @state imaging::Union{Nothing, ImagingModel}
+  @state imaging::I
   "Weights of the rows of the operator, or `nothing`"
-  @state weights::Union{Nothing, AbstractVector}
+  @state weights::V
   "Background in the memory of `arrayType`, or `nothing`"
-  @state background::Union{Nothing, BackgroundModel}
+  @state background::BG
 end
 
 function AbstractImageReconstruction.initstate(::Type{<:IterativeReconstruction}, steps)

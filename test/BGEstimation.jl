@@ -6,7 +6,7 @@ using LinearAlgebra
 
   λ, β = 10.0f0, 0.01f0
   params = (; sf = bSF, SNRThresh = 5, minFreq = 80e3, recChannels = 1:2, frames = [1, 1], spectralLeakageCorrection = true,
-            loader = AbstractBGDictLoader[SystemMatrixBGDictLoader(; file = bSF)], dictSize = 3, penalties = L2(λ), β)
+            loader = AbstractBGDictLoader[SystemMatrixBGDictLoader(; file = bSF)], dictSize = 3, penalties = [L2(λ)], β)
   algorithm(; iterations = 200, kwargs...) = build(MPIRecoPlan("SinglePatchBGEstimation"; params..., iterations, kwargs...))
 
   # Without constraints: the normal equations of the joint problem, the weight of the concentration scaled with the
@@ -37,5 +37,5 @@ using LinearAlgebra
   @test !isapprox(reshape(parent(weighted), :, 2), real(x[1:N, :]), rtol = 0.1)
   @test isapprox(reshape(parent(weighted), :, 2), real(xw[1:N, :]), rtol = 1e-2)
 
-  @test_throws "Kaczmarz" reconstruct(algorithm(; solver = CGNR), b)
+  @test_throws "Kaczmarz" reconstruct(algorithm(; solver = CGNRSpec()), b)
 end

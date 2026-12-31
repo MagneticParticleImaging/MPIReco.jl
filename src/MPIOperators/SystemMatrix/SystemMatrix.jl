@@ -22,7 +22,7 @@ function getSF(bSF, frequencies, sparseTrafo, solver::AbstractString; kargs...)
   end
 end
 getSF(bSF, frequencies, sparseTrafo, solver::AbstractLinearSolver; kargs...) = getSF(bSF, frequencies, sparseTrafo, typeof(solver); kargs...)
-function getSF(bSF, frequencies, sparseTrafo, solver::Type{<:AbstractLinearSolver}; arrayType = Array, kargs...)
+function getSF(bSF, frequencies, sparseTrafo, solver::Type{<:Union{AbstractLinearSolver, AbstractLinearSolverSpec}}; arrayType = Array, kargs...)
   SF, grid = getSF(bSF, frequencies, sparseTrafo; kargs...)
   SF, grid = prepareSF(solver, SF, grid)
   SF = adaptSF(arrayType, SF)

@@ -13,7 +13,7 @@ nothing #hide
 
 sf = MPIFile(joinpath(datadir, "calibrations", "7.mdf"))
 measurement = MPIFile(joinpath(datadir, "measurements", "20211226_204612_Dice", "1.mdf"))
-params = (; frames=1:10, numAverages=10, penalties=L2(0.1f0));
+params = (; frames=1:10, numAverages=10, penalties=[L2(0.1f0)]);
 
 # ## Writing the operator
 #
@@ -55,13 +55,14 @@ end
 
 # Two methods are needed. `MPIReco.frequencies` returns the selected frequency components. The same
 # components are loaded from the measurement. The parameters themselves build the
-# [`ImagingModel`](@ref) from the operator and the grid. Here both start from the full system
+# [`ImagingModel`](@ref) from the operator and the grid. `solver` is the type of the solver spec, for models whose layout
+# in memory depends on it. Here both start from the full system
 # matrix, whose singular value decomposition (SVD) gives the factors:
 
 MPIReco.frequencies(params::LowRankParameters, algoT) = MPIReco.frequencies(params.matrix, algoT)
 MPIReco.calibration(params::LowRankParameters) = MPIReco.calibration(params.matrix)
 
-function (params::LowRankParameters)(algoT::Type{<:AbstractMPIRecoAlgorithm}, frequencies, solver::Type{<:AbstractLinearSolver})
+function (params::LowRankParameters)(algoT::Type{<:AbstractMPIRecoAlgorithm}, frequencies, solver)
   full = params.matrix(algoT, frequencies, solver)
   F = svd(Matrix(full.operator))
   k = 1:params.rank
@@ -77,11 +78,11 @@ end
 # The new model replaces the step `model`. The operator is built once, with the algorithm:
 
 matrix = DenseSystemMatrixParameters(; sf, freqFilter=SNRThresholdFrequencyFilterParameter(; minFreq=80e3, recChannels=1:2, SNRThresh=2))
-x = reconstruct("SinglePatch", measurement; params..., solver=CGNR, iterations=20, model=matrix)
+x = reconstruct("SinglePatch", measurement; params..., solver="CGNR", iterations=20, model=matrix)
 images = [("full matrix", x)]
 for rank in (100, 20)
   model = LowRankParameters(; matrix, rank)
-  push!(images, ("rank $rank", reconstruct("SinglePatch", measurement; params..., solver=CGNR, iterations=20, model)))
+  push!(images, ("rank $rank", reconstruct("SinglePatch", measurement; params..., solver="CGNR", iterations=20, model)))
 end
 
 # The figure compares the images. The full matrix has 384 rows. With 100 columns in the factors, the

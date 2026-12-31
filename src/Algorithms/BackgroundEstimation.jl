@@ -51,7 +51,9 @@ The dictionary of a background signal: the first `dictSize` left singular vector
 vector `loader` of [`AbstractBGDictLoader`](@ref) loads.
 """
 @parameter struct BGDictParameter <: AbstractMPIRecoParameters
+  "Sources of the background patterns, a list such as `[SystemMatrixBGDictLoader(file = sf)]`."
   loader::Vector{AbstractBGDictLoader}
+  "Number of patterns of the background."
   dictSize::Int64 = 2
 end
 
@@ -100,7 +102,9 @@ and must be positive. The penalties and constraints of the reconstruction apply 
 `Kaczmarz`, an `L2` penalty with a positive weight and a system matrix without a basis.
 """
 @parameter struct BackgroundEstimationParameters <: AbstractBackgroundEstimationParameters
+  "Patterns of the background."
   bgDict::BGDictParameter
+  "Weight of the penalty on the background. Smaller values allow a stronger background."
   β::Float32
 
   @validate begin

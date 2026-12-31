@@ -7,17 +7,27 @@ export HandsFreeSolverParameters
 The hands-free Kaczmarz method: it chooses the rows, the regularization and the number of iterations with the
 signal-to-noise ratios of the calibration.
 """
-@parameter struct HandsFreeSolverParameters <: AbstractSolverParameters{Kaczmarz}
+@parameter struct HandsFreeSolverParameters{N <: AbstractRegularizationNormalization} <: AbstractSolverParameters
+  "Smallest and largest number of iterations."
   iterbounds::Tuple{Int64, Int64}=(1, 25)
+  "Particle concentrations are real numbers."
   enforceReal::Bool=true
+  "Particle concentrations are never negative. Has an effect only for real values."
   enforcePositive::Bool=true
-  normalizeReg::AbstractRegularizationNormalization = SystemMatrixBasedNormalization()
+  "Scaling of the penalty weight, for example with the mean size of the system matrix."
+  normalizeReg::N = SystemMatrixBasedNormalization()
+  "Weight of the L2 penalty in the first iteration."
   startλ::Float64=5.0
+  "Threshold of the signal-to-noise ratio in the first iteration, and its lower limit."
   SNRbounds::Tuple{Float64, Float64}=(0, 1)
+  "Parameters of the stopping criterion."
   stoppingParas::Tuple{Float64, Float64}=(0.25, 2.0)
+  "Expect about as many iterations as for the last frames."
   equalizeIters::Bool=false
+  "Reconstruct every frame again with the mean number of iterations of its neighbors."
   flattenIters::Bool=false
 end
+solvertype(::HandsFreeSolverParameters) = KaczmarzSpec
 
 function (params::HandsFreeSolverParameters)(algo::AbstractMPIRecoAlgorithm, model::ImagingModel, measurement::MPIMeasurement,
                                              weights, background)

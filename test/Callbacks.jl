@@ -11,11 +11,11 @@
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
   params[:penalties] = [L2(0.0f0)]
-  params[:solver] = Kaczmarz
+  params[:solver] = "Kaczmarz"
   
     
   reconstruct("SinglePatch", b; params...) do solver, frame, iteration
-    @test solver isa params[:solver]
+    @test solver isa Kaczmarz
     @test frame == 1
   end
 

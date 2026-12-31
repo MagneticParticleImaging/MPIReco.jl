@@ -16,7 +16,12 @@ that they can be called by name, for example `reconstruct("SinglePatch", measure
 | `"MultiPatchMotion"` | the states of a periodic motion | [Periodic Motion](@ref) |
 | `"LowLevel"` | an array, with an operator | [Reconstruct from Arrays](@ref) |
 
-[Reconstruction Parameters](@ref) lists the parameters of all plans.
+Each plan file also contains a form with the most common settings, see [`MPIRecoForm`](@ref). [Reconstructions](@ref)
+describes the settings of all forms.
+
+```@docs
+MPIReco
+```
 
 ## Plans
 

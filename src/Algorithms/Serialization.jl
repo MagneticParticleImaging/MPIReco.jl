@@ -20,11 +20,3 @@ function AbstractImageReconstruction.cachekey(::AbstractMPIModality, file::MPIFi
 end
 AbstractImageReconstruction.cachekey(m::AbstractMPIModality, file::Union{MultiMPIFile, MultiContrastFile}) =
   [AbstractImageReconstruction.cachekey(m, f) for f in file]
-
-# The normalizations of RegularizedLeastSquares that the solver parameters offer. Penalties and constraints are those of
-# TomographicProblems, written by its extension for AbstractImageReconstruction; for regularizations of
-# RegularizedLeastSquares, users define `lower` and `lift`.
-for T in (NoNormalization, MeasurementBasedNormalization, SystemMatrixBasedNormalization)
-  @eval StructUtils.lower(::AbstractMPIModality, ::$T) = Dict{String, Any}()
-  @eval StructUtils.lift(::AbstractMPIModality, ::Type{$T}, source::AbstractDict) = $T(), source
-end

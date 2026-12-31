@@ -21,7 +21,7 @@ nothing #hide
 # a named tuple:
 
 params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:500, numAverages=500,
-          iterations=3, penalties=L2(0.1f0))
+          iterations=3, penalties=[L2(0.1f0)])
 x = reconstruct("SinglePatch", measurement; params...);
 
 # The measurement was made with two drive fields, in the directions `x` and `y`. The scanner has a
@@ -80,7 +80,7 @@ nothing #hide
 
 images = map([1.0f0, 0.1f0, 0.001f0]) do λ
   ("λ = $λ", reconstruct("SinglePatch", measurement; params..., frames=1:10, numAverages=10,
-                         iterations=20, penalties=L2(λ)))
+                         iterations=20, penalties=[L2(λ)]))
 end
 fig = images_figure(images; colorrange=:each) #hide
 save("single_patch_penalty.png", fig) #hide
@@ -122,7 +122,7 @@ x1 == x
 
 # ## See also
 #
-# - [Configure a Reconstruction with Plans](@ref) and [Cache Intermediate Results](@ref) for
+# - [Configure a Reconstruction](@ref) and [Cache Intermediate Results](@ref) for
 #   changing parameters without reading the files again
 # - [Correct the Background](@ref) and [Weight the Frequency Components](@ref)
 # - [Reconstruct Hands-Free](@ref), which chooses the penalty and the iterations from the data

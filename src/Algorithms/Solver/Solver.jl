@@ -1,10 +1,10 @@
 export AbstractSolverParameters
 """
-    AbstractSolverParameters{SL <: AbstractLinearSolver} <: AbstractMPIRecoParameters
+    AbstractSolverParameters <: AbstractMPIRecoParameters
 
-Supertype of the parameters that solve for the images with a solver type `SL` of RegularizedLeastSquares.jl. A subtype
-implements
+Supertype of the parameters that solve for the images. A subtype implements
 
+    MPIReco.solvertype(params) -> type of a solver spec
     (params)(algo, model::ImagingModel, measurement::MPIMeasurement, weights, background) -> Tomogram
 
 for an algorithm or its type. The data of the [`MPIMeasurement`](@ref) is in the memory of the model, see
@@ -12,15 +12,15 @@ for an algorithm or its type. The data of the [`MPIMeasurement`](@ref) is in the
 vector with a value per row of the operator and `background` a [`BackgroundModel`](@ref), or `nothing`. The images have the
 dimensions of [`imagedomain`](@ref).
 """
-abstract type AbstractSolverParameters{SL<:AbstractLinearSolver} <: AbstractMPIRecoParameters end
+abstract type AbstractSolverParameters <: AbstractMPIRecoParameters end
 
 """
     MPIReco.solvertype(params::AbstractSolverParameters)
 
-The solver type `SL` of `params`, for the steps whose results depend on the solver, such as the layout of the system
-matrix.
+The type of the solver spec of `params`, such as `KaczmarzSpec`, for the steps whose results depend on the solver, such as
+the layout of the system matrix, see [`MPIReco.lazytranspose`](@ref).
 """
-solvertype(::AbstractSolverParameters{SL}) where SL = SL
+function solvertype end
 
 """
     MPIReco.framematrix(model::ImagingModel, measurement::MPIMeasurement)

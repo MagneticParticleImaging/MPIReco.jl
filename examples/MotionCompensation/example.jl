@@ -46,7 +46,7 @@ frames = 1:2
 ## Reconstruction ##
 ####################
 
-params = (; sf = bSF, SNRThresh = 2, minFreq = 80e3, recChannels = 1:3, penalties = L2(0.01f0))
+params = (; sf = bSF, SNRThresh = 2, minFreq = 80e3, recChannels = 1:3, penalties = [L2(0.01f0)])
 
 c = reconstruct("MultiPatchMotion", bMeas; params..., frames, alpha, choosePeak, windowType, higherHarmonic = choosePeak,
                 iterations = 1, measBGCorrection = SimpleExternalBackgroundCorrectionParameters(; emptyMeas = bBG))

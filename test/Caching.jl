@@ -21,7 +21,7 @@
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
   params[:penalties] = [L2(0.0f0)]
-  params[:solver] = Kaczmarz
+  params[:solver] = "Kaczmarz"
 
   # No caching
   reconstruct("SinglePatch", b; cache = false, params...)
@@ -44,7 +44,7 @@
   c2 = reconstruct("SinglePatch", b; params..., SNRThresh = 2)
   @test !isapprox(parent(c1), parent(c2))
   # Including weights
-  plan = MPIRecoPlan("SinglePatch"; params...)
+  plan = RecoPlan(MPIRecoForm("SinglePatch"; params...))
   setAll!(plan, :weighting, ChannelWeightingParameters([0.4, 0.2]))
   algo = build(plan)
   c1 = reconstruct(algo, b)
@@ -72,7 +72,7 @@ end
   sf = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
   files = joinpath.(datadir, "measurements", "20211226_203916_MultiPatch", ["1.mdf", "2.mdf", "3.mdf", "4.mdf"])
   b = MPIFile(first(files))
-  params = (; sf, SNRThresh = 5, frames = [1], minFreq = 80e3, recChannels = 1:2, iterations = 1, solver = Kaczmarz,
+  params = (; sf, SNRThresh = 5, frames = [1], minFreq = 80e3, recChannels = 1:2, iterations = 1,
               penalties = [L2(0.1f0)])
 
   @testset "Solver parameters" begin
@@ -82,15 +82,15 @@ end
     @test steps("Loading the measurement") == 1
     @test steps("Loading the system matrix") == 1
 
-    # Kaczmarz has another layout of the system matrix than CGNR, and CGNR the same as FISTA
+    # The options of a solver are set with it. Kaczmarz has another layout of the system matrix than CGNR, and CGNR the same as FISTA
     changes = (:penalties => [L2(0.5f0)], :iterations => 3, :enforcePositive => false,
-               :solver => CGNR, :solver => FISTA)
+               :solver => CGNRSpec(; iterations = 3, normalizeReg = SystemMatrixBasedNormalization()), :solver => FISTASpec(; iterations = 3, normalizeReg = SystemMatrixBasedNormalization()))
     for (name, value) in changes
       setAll!(plan, name, value)
       c2, steps = run()
       @test steps("Solving") == 1
       @test steps("Loading the measurement") == 0
-      @test steps("Loading the system matrix") == (value === CGNR)
+      @test steps("Loading the system matrix") == (value isa CGNRSpec)
       # a reused step gives the same image as a new plan
       fresh = MPIRecoPlan("SinglePatch"; params..., Iterators.takewhile(!=(name => value), changes)..., name => value)
       @test parent(c2) ≈ parent(reconstruct(build(fresh), b))
@@ -111,7 +111,7 @@ end
   end
 
   @testset "Other frequencies of the same number" begin
-    plan = MPIRecoPlan("SinglePatch"; params..., solver = CGNR, arrayType = JLArray)
+    plan = MPIRecoPlan("SinglePatch"; params..., solver = CGNRSpec(; normalizeReg = SystemMatrixBasedNormalization()), arrayType = JLArray)
     frequencies = build(plan).frequencies
     halves = (frequencies[1:end÷2], frequencies[end-end÷2+1:end])
     first_, second = map(halves) do freqIndices
@@ -135,7 +135,7 @@ end
   end
 
   @testset "Copy on a device" begin
-    plan = MPIRecoPlan("SinglePatch"; params..., solver = CGNR, arrayType = JLArray)
+    plan = MPIRecoPlan("SinglePatch"; params..., solver = CGNRSpec(; normalizeReg = SystemMatrixBasedNormalization()), arrayType = JLArray)
     algo, steps = countsteps(() -> build(plan))
     @test steps("Moving the system matrix") == 1
     setAll!(plan, :penalties, [L2(0.5f0)])

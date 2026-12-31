@@ -12,10 +12,10 @@
     params[:spectralLeakageCorrection] = true
     params[:sf] = bSF
     params[:penalties] = [L2(0.0f0)]
-    params[:solver] = Kaczmarz
+    params[:solver] = "Kaczmarz"
 
     # No weighting
-    high = build(MPIRecoPlan("SinglePatch"; params...))
+    high = build(MPIRecoForm("SinglePatch"; params...))
     cHigh = reconstruct(high, b)
     
     S = high.imaging.operator
@@ -27,7 +27,7 @@
 
     # Weighted
     params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
-    high = build(MPIRecoPlan("SinglePatch"; params...))
+    high = build(MPIRecoForm("SinglePatch"; params...))
     cHigh = reconstruct(high, b)
     
     S = high.imaging.operator
@@ -53,11 +53,11 @@
     params[:sf] = bSF
     params[:penalties] = [L2(0.1f0)]
     params[:numAverages] = 100
-    params[:solver] = Kaczmarz
+    params[:solver] = "Kaczmarz"
     params[:redFactor] = redFactor
 
     # No weighting
-    high = build(MPIRecoPlan("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
+    high = build(MPIRecoForm("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
     cHigh = reconstruct(high, b)
     
     S = high.imaging.operator
@@ -70,7 +70,7 @@
 
     # Weighted
     params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
-    high = build(MPIRecoPlan("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
+    high = build(MPIRecoForm("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
     cHigh = reconstruct(high, b)
     
     S = high.imaging.operator
@@ -97,10 +97,10 @@
     params[:sf] = bSF
     params[:penalties] = [L2(0.0f0)]
     params[:tfCorrection] = false
-    params[:solver] = Kaczmarz
+    params[:solver] = "Kaczmarz"
 
     # No weighting
-    high = build(MPIRecoPlan("MultiPatch"; params...))
+    high = build(MPIRecoForm("MultiPatch"; params...))
     cHigh = reconstruct(high, b)
     
     # The model of several patches depends on the measurement and is built in each run
@@ -113,7 +113,7 @@
 
     # Weighted
     params[:weighting] = RowNormWeightingParameters()
-    high = build(MPIRecoPlan("MultiPatch"; params...))
+    high = build(MPIRecoForm("MultiPatch"; params...))
     cHigh = reconstruct(high, b)
     
     measurement = high.pre(high, b)

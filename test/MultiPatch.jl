@@ -24,7 +24,7 @@ using MPIReco
   params[:sf] = bSF
   params[:penalties] = [L2(0.0f0)]
   params[:tfCorrection] = false
-  params[:solver] = Kaczmarz
+  params[:solver] = "Kaczmarz"
   c1 = reconstruct("MultiPatch", b; params...)
   @test Tomograms.dims(c1) == names
   @test sameaxes(recoaxes(c1), values1)

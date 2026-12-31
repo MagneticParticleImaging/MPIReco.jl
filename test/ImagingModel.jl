@@ -11,10 +11,17 @@ function (params::ScaledModelParameters)(::Type{<:AbstractMPIRecoAlgorithm}, fre
   return ImagingModel(params.factor * S; grid, space = MPICalibration(uuid(params.sf)), frequencies = freqs)
 end
 
+# A penalty whose dimensions are those of the grid
+@parameter struct VoxelPenalty <: AbstractPenaltyParameters
+  lambda::Float32
+end
+(params::VoxelPenalty)(::Type{<:AbstractMPIRecoAlgorithm}, model::ImagingModel) =
+  isnothing(model.geometry) ? MPIReco.AbstractPenalty[] : [L2(params.lambda)]
+
 @testset "Imaging Models" begin
   bSF = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
   b = MPIFile(joinpath(datadir, "measurements", "20211226_203916_MultiPatch", "1.mdf"))
-  params = (; frames = 1:1, iterations = 3, penalties = L2(0.1f0), spectralLeakageCorrection = true)
+  params = (; frames = 1:1, iterations = 3, penalties = [L2(0.1f0)], spectralLeakageCorrection = true)
   c = reconstruct("SinglePatch", b; params..., sf = bSF, SNRThresh = 5, minFreq = 80e3)
 
   @testset "Problem of arrays" begin
@@ -40,7 +47,7 @@ end
   end
 
   @testset "Model of another package" begin
-    for solver in (Kaczmarz, CGNR)
+    for solver in ("Kaczmarz", "CGNR")
       reference = reconstruct("SinglePatch", b; params..., sf = bSF, SNRThresh = 5, minFreq = 80e3, solver)
       scaled = reconstruct("SinglePatch", b; params..., model = ScaledModelParameters(bSF, 2.0f0), solver)
       @test 2 .* parent(scaled) ≈ parent(reference)
@@ -68,10 +75,10 @@ end
     reco(; kwargs...) = parent(reconstruct("SinglePatch", b; params..., sf = bSF, SNRThresh = 5, minFreq = 80e3, kwargs...))
     @test all(>=(0), reco())
     @test any(<(0), reco(enforcePositive = false))
-    @test reco(constraints = CustomConstraintParameters([PositiveProjection()])) == reco()
-    @test reco(constraints = CustomConstraintParameters([])) == reco(enforceReal = false, enforcePositive = false)
-    # One penalty or a vector of them
-    @test reco(penalties = [L2(0.1f0)]) == reco()
+    @test reco(constraints = [PositiveProjection()]) == reco()
+    @test reco(constraints = MPIReco.ConstraintTerm[]) == reco(enforceReal = false, enforcePositive = false)
+    # Terms that depend on the model
+    @test reco(penalties = VoxelPenalty(0.1f0)) == reco()
   end
 
   @testset "Arguments" begin
@@ -124,7 +131,7 @@ end
 
     # The weights of each patch are those of its frequency components
     files = MultiMPIFile(joinpath.(datadir, "measurements", "20211226_203916_MultiPatch", ["1.mdf", "2.mdf", "3.mdf", "4.mdf"]))
-    multi = build(MPIRecoPlan("MultiPatch"; frames = [1], iterations = 1, penalties = L2(0.1f0), sf = MultiMPIFile([bSF]), SNRThresh = 5, minFreq = 80e3,
+    multi = build(MPIRecoPlan("MultiPatch"; frames = [1], iterations = 1, penalties = [L2(0.1f0)], sf = MultiMPIFile([bSF]), SNRThresh = 5, minFreq = 80e3,
                               tfCorrection = false, weighting = SystemMatrixWhiteningWeightingParameters(; tfCorrection = false)))
     measurement = multi.pre(multi, files)
     @test multi.weighting(multi, multi.model(multi, measurement), measurement) == repeat(vec(fromsf.weights), 4)
@@ -147,11 +154,11 @@ end
     for (plan, kwargs) in (("SinglePatch", (;)), ("SinglePatchSparse", (; sparseTrafo = "DCT-IV", redFactor = 0.3))),
         weighting in (NoWeightingParameters(), WhiteningWeightingParameters(whiteningMeas = bSF))
       reco(; kwargs2...) = parent(reconstruct(plan, b; params..., kwargs..., sf = bSF, SNRThresh = 5, minFreq = 80e3, weighting, kwargs2...))
-      fista = (; solver = FISTA, iterations = 2000, penalties = L2(1f0))
+      fista = (; solver = "FISTA", iterations = 2000, penalties = [L2(1f0)])
       @test reco(; fista..., loadasreal = true) ≈ reco(; fista...) rtol = 1e-2
       # Without constraints, both solvers reach the minimum of the same problem
-      tikhonov = (; loadasreal = true, penalties = L2(1f0), constraints = CustomConstraintParameters([]))
-      @test reco(; tikhonov..., solver = Kaczmarz, iterations = 500) ≈ reco(; tikhonov..., solver = CGNR, iterations = 500) rtol = 1e-2
+      tikhonov = (; loadasreal = true, penalties = [L2(1f0)], constraints = MPIReco.ConstraintTerm[])
+      @test reco(; tikhonov..., solver = "Kaczmarz", iterations = 500) ≈ reco(; tikhonov..., solver = "CGNR", iterations = 500) rtol = 1e-2
     end
   end
 

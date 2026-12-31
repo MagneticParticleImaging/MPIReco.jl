@@ -12,7 +12,7 @@ nothing #hide
 
 sf = MPIFile(joinpath(datadir, "calibrations", "7.mdf"))
 measurement = MPIFile(joinpath(datadir, "measurements", "20211226_204612_Dice", "1.mdf"))
-params = (; sf, frames=1:500, numAverages=500, iterations=3, penalties=L2(0.1f0));
+params = (; sf, frames=1:500, numAverages=500, iterations=3, penalties=[L2(0.1f0)]);
 
 # ## Using thresholds
 #

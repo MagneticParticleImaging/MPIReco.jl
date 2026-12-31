@@ -19,7 +19,7 @@ acqNumPeriodsPerFrame(measurement), acqNumFGFrames(measurement), calibSize(sf)
 # `numPeriodAverages` replaces every group of this many neighboring periods by their mean. It applies
 # to the measurement and to the system matrix, and the keyword sets both:
 
-params = (; sf, frames=1:10, numAverages=10, numPeriodAverages=65, minFreq=30e3, iterations=20, penalties=L2(0.01f0))
+params = (; sf, frames=1:10, numAverages=10, numPeriodAverages=65, minFreq=30e3, iterations=20, penalties=[L2(0.01f0)])
 algo = build(MPIRecoPlan("SinglePatch"; params...))
 x_periods = reconstruct(algo, measurement)
 length(algo.frequencies), size(algo.imaging.operator)

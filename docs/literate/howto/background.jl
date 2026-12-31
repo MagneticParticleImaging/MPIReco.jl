@@ -38,7 +38,7 @@ nothing #hide
 # of another file:
 
 params = (; sf, SNRThresh=2, minFreq=30e3, recChannels=1:3, frames=1:20, numAverages=20, iterations=10,
-          penalties=L2(0.1f0), tfCorrection=false)
+          penalties=[L2(0.1f0)], tfCorrection=false)
 correction = SimpleExternalBackgroundCorrectionParameters(; emptyMeas=empty, bgFrames=1:20)
 x = reconstruct("SinglePatch", measurement; params...)
 x_corrected = reconstruct("SinglePatch", measurement; params..., measBGCorrection=correction)
@@ -89,7 +89,7 @@ x = reconstruct("SinglePatch", measurement; params..., measBGCorrection=correcti
 # [`MeasurementBGDictLoader`](@ref) for measurements and [`SystemMatrixBGDictLoader`](@ref) for
 # calibrations. `β` is the weight of a penalty on the background:
 
-loader = AbstractBGDictLoader[MeasurementBGDictLoader(; file=empty, bgFrames=1:20), SystemMatrixBGDictLoader(; file=sf)]
+loader = [MeasurementBGDictLoader(; file=empty, bgFrames=1:20), SystemMatrixBGDictLoader(; file=sf)]
 x_joint = reconstruct("SinglePatchBGEstimation", measurement; params..., loader, dictSize=3, β=0.01f0)
 size(x_joint)
 

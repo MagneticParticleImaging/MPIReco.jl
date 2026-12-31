@@ -16,13 +16,21 @@ The system matrices of the model are those of the patches of the measurement, in
 `MultiPatchParameters(; sf, opParams = ExplicitMultiPatchParameter(tfCorrection = false), ffPosSF = PatchFocusFieldPositions())`.
 """
 @parameter struct PeriodicMotionPreProcessing{BG<:AbstractMPIBackgroundCorrectionParameters} <: AbstractMPIPreProcessingParameters{BG}
+  "Correction of the background of the measurement."
   measBGCorrection::BG = NoBackgroundCorrectionParameters()
+  "Frames to load, such as `1:10`. All if not given."
   frames::Union{Nothing, UnitRange{Int64}} = nothing
+  "Width of the window around a state of the motion."
   alpha::Float64 = 3.0
+  "Number of the peak of the spectrum that belongs to the motion."
   choosePeak::Int64 = 1
+  "Round to a sample, not to a period of the drive field."
   samplingPrecision::Bool = true
+  "Window around a state of the motion."
   windowType::Int64 = 1
+  "Multiple of the frequency of the motion at which the peak lies."
   higherHarmonic::Int64 = 1
+  "System matrices, to find the frequency of the motion."
   sf::MultiMPIFile
 end
 

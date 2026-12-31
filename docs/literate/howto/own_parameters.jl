@@ -12,7 +12,7 @@ nothing #hide
 
 sf = MPIFile(joinpath(datadir, "calibrations", "7.mdf"))
 measurement = MPIFile(joinpath(datadir, "measurements", "20211226_204612_Dice", "1.mdf"))
-params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAverages=10, penalties=L2(0.1f0));
+params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAverages=10, penalties=[L2(0.1f0)]);
 
 # ## Writing a weighting
 #
@@ -88,6 +88,7 @@ length(algo.frequencies)
 # | the weights (`weighting`) | [`AbstractWeightingParameters`](@ref) |
 # | the background model (`bgEstimation`) | [`AbstractBackgroundEstimationParameters`](@ref) |
 # | the solver (`reco`) | [`AbstractSolverParameters`](@ref) |
+# | the penalties (`penalties`) | [`AbstractPenaltyParameters`](@ref) |
 # | the constraints (`constraints`) | [`AbstractConstraintParameters`](@ref) |
 #
 # Running the steps in a different order requires a new algorithm, see

@@ -26,7 +26,7 @@ calibSize(resovist), calibSize(perimag)
 # of columns for each tracer, and its rows are the frequency components that the filter selects in
 # both calibrations:
 
-params = (; SNRThresh=5, minFreq=80e3, recChannels=1:2, tfCorrection=false, iterations=50, penalties=L2(0.01f0))
+params = (; SNRThresh=5, minFreq=80e3, recChannels=1:2, tfCorrection=false, iterations=50, penalties=[L2(0.01f0)])
 algo = build(MPIRecoPlan("SinglePatch"; sf, params...))
 size(algo.imaging.operator)
 
@@ -73,7 +73,7 @@ crosstalk(1, 2), crosstalk(2, 1)
 # If only the system matrix of Resovist is used, the signal of Perimag is explained by Resovist, and
 # all disks appear in one image:
 
-single = build(MPIRecoPlan("SinglePatch"; sf=resovist, tfCorrection=false, iterations=50, penalties=L2(0.01f0),
+single = build(MPIRecoPlan("SinglePatch"; sf=resovist, tfCorrection=false, iterations=50, penalties=[L2(0.01f0)],
                            freqFilter=DirectSelectionFrequencyFilterParameters(; freqIndices=algo.frequencies)))
 x_single = reconstruct(single, reshape(u, :, 1, 1))
 fig = images_figure([("only Resovist", x_single)]; size_per=300) #hide

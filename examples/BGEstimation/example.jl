@@ -47,7 +47,7 @@ beta = 1.0*5.0.^(-8)
 dictSize = 10
 
 # Parameters of all reconstructions
-params = (; sf = fSF, frames = [frames], recChannels, minFreq, maxFreq, SNRThresh = -1, iterations, penalties = L2(Float32(λ)))
+params = (; sf = fSF, frames = [frames], recChannels, minFreq, maxFreq, SNRThresh = -1, iterations, penalties = [L2(Float32(λ))])
 
 ############################
 ## Perform reconstruction ##

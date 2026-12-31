@@ -21,7 +21,7 @@ using MPIReco
 measurement = MPIFile("measurement.mdf")
 calibration = MPIFile("calibration.mdf")
 x = reconstruct("SinglePatch", measurement; sf=calibration, SNRThresh=2, minFreq=80e3,
-                iterations=3, penalties=L2(0.1f0))
+                iterations=3, penalties=[L2(0.1f0)])
 ```
 
 ## Features
@@ -60,7 +60,7 @@ add MPIReco
   - [select frequency components](@ref "Select Frequency Components"),
     [correct the background](@ref "Correct the Background") and
     [average or group periods](@ref "Average and Group Periods");
-  - [configure reconstructions with plans](@ref "Configure a Reconstruction with Plans"), choose the
+  - [configure a reconstruction](@ref "Configure a Reconstruction"), choose the
     [image grid](@ref "Choose the Image Grid"), the [solver](@ref "Choose a Solver"), the
     [penalties and constraints](@ref "Use Penalties and Constraints") and the
     [weights](@ref "Weight the Frequency Components");
@@ -78,7 +78,7 @@ add MPIReco
   [system matrices](@ref "System Matrices and Calibration"),
   [reconstruction as an inverse problem](@ref "Reconstruction as an Inverse Problem") and the
   [imaging operators](@ref "Imaging Operators").
-- The reference lists the [parameters](reference/parameters.md) of all plans and documents the
+- The reference describes the [reconstructions](reference/reconstructions.md) with all settings and documents the
   [algorithms and plans](reference/plans.md), the [preprocessing](reference/preprocessing.md), the
   [imaging models](reference/models.md), the [solvers and weights](reference/solvers.md), the
   [operators](reference/operators.md) and the [iterative problem](reference/iterative.md).

@@ -23,7 +23,6 @@ using MPIReco
   setAll!(plan, :minFreq, 30e3)
   setAll!(plan, :maxFreq, 600e3)
   #setAll!(plan, :maxMixingOrder, maxMixingOrder) # This was used in old tests, but didn't have any effect anymore, now it does
-  setAll!(plan, :solver, Kaczmarz)
   setAll!(plan, :penalties, [L2(0.01f0)])
   setAll!(plan, :iterations, 100)
   setAll!(plan, :measBGCorrection, NoBackgroundCorrectionParameters())
@@ -74,7 +73,7 @@ using MPIReco
                numPeriodGrouping=numPeriodGrouping, numPeriodAverages=numPeriodAverages,
                spectralLeakageCorrection=false)
 
-  @time c4 = reshape(reconstruct("LowLevel", u; S, solver = Kaczmarz, penalties = L2(0.01f0), iterations = 100), N[1], N[2])
+  @time c4 = reshape(reconstruct("LowLevel", u; S, solver = "Kaczmarz", penalties = [L2(0.01f0)], iterations = 100), N[1], N[2])
 
   exportImage(joinpath(imgdir, "Cartesian4.png"), c4)
   @test compareImg("Cartesian4.png") skip = true
@@ -93,7 +92,7 @@ using MPIReco
                numPeriodGrouping=numPeriodGrouping, numPeriodAverages=numPeriodAverages,
                spectralLeakageCorrection=false)
 
-  @time c5 = reshape(reconstruct("LowLevel", u; S, solver = Kaczmarz, penalties = L2(0.01f0), iterations = 100), N[1], N[2])
+  @time c5 = reshape(reconstruct("LowLevel", u; S, solver = "Kaczmarz", penalties = [L2(0.01f0)], iterations = 100), N[1], N[2])
 
   exportImage(joinpath(imgdir, "Cartesian5.png"), c5)
   @test compareImg("Cartesian5.png") skip = true

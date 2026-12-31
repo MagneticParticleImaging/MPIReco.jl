@@ -31,7 +31,7 @@ acqFov(files[1])[1:2], reduce(hcat, vec.(ffPos.(files)))
 # in the center of the scanner:
 
 center = MPIFile(joinpath(datadir, "calibrations", "12.mdf"))
-params = (; SNRThresh=5, minFreq=80e3, recChannels=1:2, iterations=3, penalties=L2(0.1f0), tfCorrection=false)
+params = (; SNRThresh=5, minFreq=80e3, recChannels=1:2, iterations=3, penalties=[L2(0.1f0)], tfCorrection=false)
 patches = [reconstruct("SinglePatch", file; sf=center, params...) for file in files]
 fig = images_figure([("patch $k", patches[k]) for k in 1:4]) #hide
 save("multi_patch_single.png", fig) #hide

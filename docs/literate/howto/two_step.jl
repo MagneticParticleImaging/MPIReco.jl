@@ -28,16 +28,15 @@ u = reshape(u, :, 1, 1);   # frequency component, patch and frame
 
 # ## Setting the parameters of both reconstructions
 #
-# The plan contains the parameters of two reconstructions, `high` and `low`. Keywords set a
-# parameter in both, and `setAll!` sets it in one of them:
+# The iterations and the penalties are settings of each step, `high` and `low`. The other settings are those of
+# both:
 
-high = (; iterations=100, penalties=L2(0.001f0))
-low = (; iterations=20, penalties=L2(0.01f0))
-plan = MPIRecoPlan("SinglePatchTwoStep"; params..., threshold=0.2)
-setAll!(plan.high; high...)
-setAll!(plan.low; low...)
-x = reconstruct(build(plan), u);
+x = reconstruct("SinglePatchTwoStep", u; params..., threshold=0.2, highIterations=100, highPenalties=[L2(0.001f0)],
+                lowIterations=20, lowPenalties=[L2(0.01f0)]);
 
+# Other parameters can be set in one of the steps with the plan, such as `plan.low.pre.numAverages` of
+# `plan = MPIRecoPlan("SinglePatchTwoStep")`.
+#
 # The voxels with at least `threshold` times the largest value of the first image are kept as high
 # concentrations. The result is the sum of these and of the second image.
 #
@@ -47,8 +46,8 @@ x = reconstruct(build(plan), u);
 # two-step reconstruction. The color scale ends at 0.1 to show the low concentration, so all larger
 # values, such as those of the left disk, have the same color:
 
-x_high = reconstruct(build(MPIRecoPlan("SinglePatch"; params..., high...)), u)
-x_low = reconstruct(build(MPIRecoPlan("SinglePatch"; params..., low...)), u)
+x_high = reconstruct("SinglePatch", u; params..., iterations=100, penalties=[L2(0.001f0)])
+x_low = reconstruct("SinglePatch", u; params..., iterations=20, penalties=[L2(0.01f0)])
 x_true = Tomogram(reshape(truth, 1, 30, 30, 1, 1), x.domain) #hide
 fig = images_figure([("true", x_true), ("parameters of high", x_high), ("parameters of low", x_low), ("two steps", x)]; #hide
                     rows=2, colorrange=(0, 0.1)) #hide

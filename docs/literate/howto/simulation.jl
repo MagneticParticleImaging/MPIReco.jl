@@ -42,7 +42,7 @@ size(u)
 #
 # The plan `"LowLevel"` reconstructs from arrays ([Reconstruct from Arrays](@ref)):
 
-x = reconstruct("LowLevel", u; S, grid, iterations=20, penalties=L2(0.01f0))
+x = reconstruct("LowLevel", u; S, grid, iterations=20, penalties=[L2(0.01f0)])
 x_true = Tomogram(reshape(c, 1, shape(grid)..., 1), x.domain)
 norm(parent(x) - parent(x_true)) / norm(parent(x_true))
 
@@ -80,7 +80,7 @@ size(u_patches)
 # `reshape(u_patches, :, 4)` gives a matrix with a column per patch. The reconstruction uses the
 # operator like a matrix:
 
-x_patches = reconstruct("LowLevel", u_patches; S=S_patches, grid=S_patches.grid, iterations=20, penalties=L2(0.01f0))
+x_patches = reconstruct("LowLevel", u_patches; S=S_patches, grid=S_patches.grid, iterations=20, penalties=[L2(0.01f0)])
 x_patches_true = Tomogram(reshape(c_patches, 1, shape(S_patches.grid)..., 1), x_patches.domain) #hide
 fig = images_figure([("true", x_patches_true), ("reconstruction", x_patches)]) #hide
 save("simulation_patches.png", fig) #hide

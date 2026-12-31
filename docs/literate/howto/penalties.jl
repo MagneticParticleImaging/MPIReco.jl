@@ -20,7 +20,7 @@ params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAver
 #
 # ## Choosing a penalty
 #
-# `penalties` is one penalty or a vector of them. The number is the weight `λ`:
+# `penalties` is a list of penalties. The number is the weight `λ`:
 #
 # | penalty | favors |
 # |:--------|:-------|
@@ -30,8 +30,8 @@ params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAver
 #
 # The dimensions of the images are `:x`, `:y`, `:z`, `:contrast` and `:time`.
 
-images = map([("L2", L2(0.4f0)), ("L1", L1(0.05f0)), ("TV", TV(0.05f0; dims=(:x, :y)))]) do (name, penalties)
-  (name, reconstruct("SinglePatch", measurement; params..., solver=FISTA, iterations=1000, penalties))
+images = map([("L2", L2(0.4f0)), ("L1", L1(0.05f0)), ("TV", TV(0.05f0; dims=(:x, :y)))]) do (name, penalty)
+  (name, reconstruct("SinglePatch", measurement; params..., solver="FISTA", iterations=1000, penalties=[penalty]))
 end
 fig = images_figure(images; colorrange=:each) #hide
 save("penalties.png", fig) #hide
@@ -44,7 +44,7 @@ nothing #hide
 # Not every solver supports every penalty, see [Choose a Solver](@ref). `ADMM` supports several at
 # once:
 
-x = reconstruct("SinglePatch", measurement; params..., solver=ADMM, iterations=20,
+x = reconstruct("SinglePatch", measurement; params..., solver="ADMM", iterations=20,
                 penalties=[TV(0.005f0; dims=(:x, :y)), L1(0.005f0)]);
 
 # ## Choosing constraints
@@ -54,14 +54,14 @@ x = reconstruct("SinglePatch", measurement; params..., solver=ADMM, iterations=2
 # `enforceReal=false` allows complex values during the reconstruction, and the result is their real
 # part. The example allows negative values:
 
-constrained = reconstruct("SinglePatch", measurement; params..., iterations=30, solver=CGNR, penalties=L2(0.1f0))
-negative = reconstruct("SinglePatch", measurement; params..., iterations=30, solver=CGNR, penalties=L2(0.1f0),
+constrained = reconstruct("SinglePatch", measurement; params..., iterations=30, solver="CGNR", penalties=[L2(0.1f0)])
+negative = reconstruct("SinglePatch", measurement; params..., iterations=30, solver="CGNR", penalties=[L2(0.1f0)],
                        enforcePositive=false)
 minimum(constrained), minimum(negative)
 
-# Other constraints are given with [`CustomConstraintParameters`](@ref), for example an upper bound
+# Other constraints are given as a list for the parameter `constraints`, for example an upper bound
 # with `Projection(f)`, where `f` maps an image to the nearest allowed image:
 
-bound = CustomConstraintParameters(; terms=[Projection(x -> clamp.(real.(x), 0, 0.5f0))])
-x = reconstruct("SinglePatch", measurement; params..., iterations=10, penalties=L2(0.1f0), constraints=bound)
+bound = [Projection(x -> clamp.(real.(x), 0, 0.5f0))]
+x = reconstruct("SinglePatch", measurement; params..., iterations=10, penalties=[L2(0.1f0)], constraints=bound)
 extrema(x)

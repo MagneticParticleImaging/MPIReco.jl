@@ -27,7 +27,7 @@ using MPIReco
   params[:spectralLeakageCorrection] = false
   params[:sf] = bSF
   params[:penalties] = [L2(0.1f0)]
-  params[:solver] = Kaczmarz
+  params[:solver] = "Kaczmarz"
   params[:gridding] = SystemMatrixGriddingParameter(;gridsize=calibSize(bSF), fov = calibFov(bSF))
   c1 = reconstruct("SinglePatch", b; params...)
   @test Tomograms.dims(c1) == names
@@ -45,7 +45,7 @@ using MPIReco
   params[:sf] = bSF
   params[:penalties] = [L2(0.1f0)]
   params[:numAverages] = 100
-  params[:solver] = Kaczmarz
+  params[:solver] = "Kaczmarz"
   #params[ :tfCorrection, false
   params[:redFactor] = redFactor
 
@@ -99,7 +99,7 @@ using MPIReco
     params[:sf] = MultiContrastFile([bSF, bSF])
     params[:penalties] = [L2(0.1f0)]
     params[:numAverages] = 100
-    params[:solver] = Kaczmarz
+    params[:solver] = "Kaczmarz"
     params[:redFactor] = redFactor
 
     c = reconstruct("SinglePatchSparse", b; params..., sparseTrafo = "FFT", useDFFoV = false)
@@ -140,7 +140,7 @@ using MPIReco
       params[:sf] = MultiContrastFile([bSF, bSF])
       params[:penalties] = [L2(0.1f0)]
       params[:numAverages] = 100
-      params[:solver] = Kaczmarz
+      params[:solver] = KaczmarzSpec(; normalizeReg = SystemMatrixBasedNormalization())
       params[:sparseTrafo] = "FFT"
 
       # Fitting scalar and vector values are accepted:

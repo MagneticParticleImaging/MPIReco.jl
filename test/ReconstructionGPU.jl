@@ -19,7 +19,7 @@ for arrayType in arrayTypes
     params[:spectralLeakageCorrection] = true
     params[:sf] = bSF
     params[:penalties] = [L2(0.0f0)]
-    params[:solver] = CGNR
+    params[:solver] = "CGNR"
   
     c1 = reconstruct("SinglePatch", b; params...)
     c2 = reconstruct("SinglePatch", b; params..., arrayType = arrayType)
@@ -46,7 +46,7 @@ for arrayType in arrayTypes
     params[:sf] = bSF
     params[:penalties] = [L2(0.1f0)]
     params[:numAverages] = 100
-    params[:solver] = CGNR
+    params[:solver] = "CGNR"
     params[:redFactor] = redFactor
     params[:sparseTrafo] = "FFT"
     params[:useDFFoV] = false
@@ -92,7 +92,7 @@ for arrayType in arrayTypes
     params[:sf] = bSFs
     params[:penalties] = [L2(0.0f0)]
     params[:tfCorrection] = false
-    params[:solver] = CGNR
+    params[:solver] = "CGNR"
 
     opParams = ExplicitMultiPatchParameter(;tfCorrection = false, systemMatrices = S, SFGridCenter = SFGridCenter, mapping = mapping)
     params[:opParams] = opParams
@@ -121,7 +121,7 @@ for arrayType in arrayTypes
     params[:sf] = bSF
     params[:penalties] = [L2(0.0f0)]
     params[:tfCorrection] = false
-    params[:solver] = Kaczmarz
+    params[:solver] = "Kaczmarz"
     c5 = reconstruct("MultiPatch", b; params...)
     c6 = reconstruct("MultiPatch", b; params..., arrayType = arrayType)
     @test isapprox(parent(c5), parent(c6))

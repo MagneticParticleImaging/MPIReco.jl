@@ -9,8 +9,11 @@ result is the sum of both. Both must have the same grid.
 """
 @reconstruction struct TwoStepReconstruction{H <: IterativeReconstruction, L <: IterativeReconstruction} <:
                        AbstractMPIRecoAlgorithm
+  "Reconstruction of the high concentrations."
   high::H
+  "Reconstruction of the rest."
   low::L
+  "Fraction of the maximum from which a voxel has a high concentration."
   threshold::Float64
 end
 

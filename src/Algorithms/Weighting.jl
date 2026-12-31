@@ -38,6 +38,7 @@ export ChannelWeightingParameters
 A weight per receive channel.
 """
 @parameter struct ChannelWeightingParameters <: AbstractWeightingParameters
+  "Weight of each receive channel."
   channelWeights::Vector{Float64} = [1.0, 1.0, 1.0]
 end
 (params::ChannelWeightingParameters)(::Type{<:AbstractMPIRecoAlgorithm}, freqs::Vector{CartesianIndex{2}}, operator, args...) =
@@ -49,8 +50,10 @@ export WhiteningWeightingParameters
 
 Weights with the inverse standard deviation of the background frames of `whiteningMeas`.
 """
-@parameter struct WhiteningWeightingParameters <: AbstractWeightingParameters
-  whiteningMeas::MPIFile
+@parameter struct WhiteningWeightingParameters{SF <: MPIFile} <: AbstractWeightingParameters
+  "File with the background frames that give the noise."
+  whiteningMeas::SF
+  "Correct the transfer function of the receiver. By default if the file has one."
   tfCorrection::Union{Bool, Nothing} = nothing
 end
 # Cached without the operator, of which only the size and element type enter
@@ -75,6 +78,7 @@ Weights with the inverse noise of the calibration, the standard deviation of its
 calibration file.
 """
 @parameter struct SystemMatrixWhiteningWeightingParameters <: AbstractWeightingParameters
+  "Correct the transfer function of the receiver. By default if the file has one."
   tfCorrection::Union{Bool, Nothing} = nothing
 end
 @cached :shared key=(params, freqs, size(operator), eltype(operator), sf) function (
@@ -106,6 +110,7 @@ export CustomWeightingParameters
 The given weights, one per row of the operator.
 """
 @parameter struct CustomWeightingParameters{W <: Union{Nothing, AbstractVector}} <: AbstractWeightingParameters
+  "Weight of each row of the operator."
   weights::W = nothing
 end
 (params::CustomWeightingParameters)(::Type{<:AbstractMPIRecoAlgorithm}, args...) = params.weights

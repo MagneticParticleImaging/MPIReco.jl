@@ -13,6 +13,7 @@ export InternalBackgroundCorrectionParameters
 Subtracts the background frames of the measurement itself, with `interpolateBG` interpolated in time.
 """
 @parameter struct InternalBackgroundCorrectionParameters <: AbstractMPIBackgroundCorrectionParameters
+  "Interpolate the background between the background frames in time."
   interpolateBG::Bool = false
 end
 
@@ -35,8 +36,10 @@ export SimpleExternalBackgroundCorrectionParameters
 
 Subtracts the mean of the frames `bgFrames` of the measurement `emptyMeas`.
 """
-@parameter struct SimpleExternalBackgroundCorrectionParameters <: ExternalBackgroundCorrection
-  emptyMeas::MPIFile
+@parameter struct SimpleExternalBackgroundCorrectionParameters{E <: MPIFile} <: ExternalBackgroundCorrection
+  "Measurement without an object."
+  emptyMeas::E
+  "Frames of the empty measurement to average."
   bgFrames::Union{Vector{Int64}, UnitRange{Int64}} = [1]
 end
 (params::SimpleExternalBackgroundCorrectionParameters)(::Type{<:AbstractMPIRecoAlgorithm}, u::AbstractArray, freqs, frames; kwargs...) =
@@ -50,9 +53,12 @@ export LinearInterpolatedExternalBackgroundCorrectionParameters
 Subtracts a background that changes linearly from the mean of the frames `bgFrames` of the measurement `emptyMeas` to that
 of `bgFramesPost`. The frame numbers are the times, the frames of the measurement lie between them.
 """
-@parameter struct LinearInterpolatedExternalBackgroundCorrectionParameters <: ExternalBackgroundCorrection
-  emptyMeas::MPIFile
+@parameter struct LinearInterpolatedExternalBackgroundCorrectionParameters{E <: MPIFile} <: ExternalBackgroundCorrection
+  "Measurement without an object."
+  emptyMeas::E
+  "Frames of the empty measurement before the object."
   bgFrames::UnitRange{Int64} = 1:1
+  "Frames of the empty measurement after the object."
   bgFramesPost::UnitRange{Int64} = 1:1
 end
 function (params::LinearInterpolatedExternalBackgroundCorrectionParameters)(::Type{<:AbstractMPIRecoAlgorithm}, u::AbstractArray, freqs, frames; kwargs...)

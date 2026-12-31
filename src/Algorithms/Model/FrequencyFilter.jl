@@ -69,14 +69,22 @@ Chooses the frequency components that meet all conditions.
   [`CommonPreProcessingParameters`](@ref)
 """
 @parameter struct SNRThresholdFrequencyFilterParameter <: AbstractFrequencyFilterParameter
+  "Lowest frequency. The drive field disturbs low frequencies."
   minFreq::Float64 = 0.0
+  "Highest frequency. The bandwidth of the receiver if not given."
   maxFreq::Union{Float64, Nothing} = nothing
+  "Receive channels, such as `1:2`. All if not given."
   recChannels::Union{Vector{Int64}, UnitRange{Int64}, Nothing} = nothing
+  "Smallest signal-to-noise ratio in the calibration. Larger values use fewer components with less noise."
   SNRThresh::Float64=-1.0
   #sortBySNR::Bool = false
+  "Number of neighboring periods to average."
   numPeriodAverages::Int64 = 1
+  "Number of periods that form one long period."
   numPeriodGrouping::Int64 = 1
+  "Largest mixing order of the drive field frequencies. No limit for 0 or less."
   maxMixingOrder::Int64 = -1
+  "For grouped periods, the largest distance to a component of a single period. No limit for 0 or less."
   numSidebandFreqs::Int64 = -1
 end
 export defaultParameterMaxFreq, defaultParameterMinFreq, defaultParameterRecChannels

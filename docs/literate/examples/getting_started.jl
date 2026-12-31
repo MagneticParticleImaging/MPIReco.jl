@@ -39,7 +39,7 @@ acqNumFrames(measurement), dfCycle(measurement)
 
 x = reconstruct("SinglePatch", measurement; sf, frames=1:500, numAverages=500,
                 minFreq=80e3, recChannels=1:2, SNRThresh=2,
-                iterations=3, penalties=L2(0.1f0));
+                iterations=3, penalties=[L2(0.1f0)]);
 
 # The parameters choose
 #
@@ -85,5 +85,5 @@ nothing #hide
 # - [Single-Patch Reconstruction](@ref) shows how the parameters change this image.
 # - [Multi-Patch Reconstruction](@ref) and [Multi-Contrast Reconstruction](@ref) reconstruct larger
 #   fields of view and several tracers.
-# - [Configure a Reconstruction with Plans](@ref) describes the plans and their parameters.
+# - [Configure a Reconstruction](@ref) describes the plans and their parameters.
 # - [What an MPI Scanner Measures](@ref) explains the signal.

@@ -18,7 +18,7 @@ frequencies(params::AbstractSystemMatrixParameters, algoT) = params.freqFilter(a
 # The key has the layout and not the solver: solvers with the same layout share the system matrix
 @cached :shared maxsize=2 name=:systemmatrix key=(params, algoT, freqs, lazytranspose(solver)) function (
     params::AbstractSystemMatrixParameters)(algoT::Type{<:AbstractMPIRecoAlgorithm}, freqs::AbstractVector,
-                                            solver::Type{<:AbstractLinearSolver})
+                                            solver::Type{<:AbstractLinearSolverSpec})
   (; sf) = params
   S, grid = prepareSF(solver, params(algoT, freqs)...)
   basis = systembasis(params, eltype(S), Array, Tuple(shape(grid)))

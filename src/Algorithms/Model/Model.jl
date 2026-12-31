@@ -9,7 +9,7 @@ subtype implements
     MPIReco.frequencies(params, algoT) -> Vector{CartesianIndex{2}} or nothing
     (params)(algoT, frequencies, solver) -> ImagingModel
 
-for an algorithm type `algoT <: AbstractMPIRecoAlgorithm` and a solver type of RegularizedLeastSquares.jl. `frequencies`
+for an algorithm type `algoT <: AbstractMPIRecoAlgorithm` and the type `solver` of a solver spec of TomographicProblems.jl, such as `KaczmarzSpec`. `frequencies`
 are the components to load from the measurement, or `nothing` for all. The model is built in host memory, once when the
 algorithm is constructed. If it depends on the positions of the patches of a measurement, the subtype implements
 

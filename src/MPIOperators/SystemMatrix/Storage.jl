@@ -8,11 +8,11 @@ adaptSF(arrayType::Type{<:Array}, SF) = SF
 """
     MPIReco.lazytranspose(solver)
 
-Whether the solver type `solver` takes the system matrix as a `transpose` of the matrix in the layout of the files, as
-`Kaczmarz` does, which reads single rows. Other solvers take a transposed copy, which is faster for products.
+Whether `solver`, a solver type of RegularizedLeastSquares.jl or the type of a solver spec of TomographicProblems.jl, takes the
+system matrix as a `transpose` of the matrix in the layout of the files, as `Kaczmarz` does, which reads single rows. Other solvers take a transposed copy, which is faster for products.
 """
 lazytranspose(solver) = false
-lazytranspose(::Type{Kaczmarz}) = true
+lazytranspose(::Type{<:Union{Kaczmarz, KaczmarzSpec}}) = true
 
 prepareSF(solver, SF, grid) = (lazytranspose(solver) ? transpose(SF) : copy(transpose(SF))), grid
 prepareSF(solver, SF::AbstractSparseArray, grid) =

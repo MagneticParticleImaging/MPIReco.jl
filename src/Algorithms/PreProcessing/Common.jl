@@ -10,23 +10,23 @@ export CommonPreProcessingParameters
 Loads the frequency components of a measurement. By default, all frames without the background frames.
 """
 @parameter struct CommonPreProcessingParameters{T<:AbstractMPIBackgroundCorrectionParameters} <: AbstractMPIPreProcessingParameters{T}
-  "Correction of the background of the measurement"
+  "Correction of the background of the measurement."
   measBGCorrection::T = NoBackgroundCorrectionParameters()
-  "Frames to be retrieved from the data"
+  "Frames to load, such as `1:10`. All if not given."
   frames::Union{Nothing, UnitRange{Int64}, Vector{Int64}} = nothing
-  "If measurement should be corrected with a transfer function. Default behaviour (nothing) is `rxHasTransferFunction`"
+  "Correct the transfer function of the receiver. By default if the file has one."
   tfCorrection::Union{Bool, Nothing} = nothing
-  "If the numbers in `frames` count only the foreground frames, and not all frames of the file"
+  "Count only the frames with the object, not the background frames."
   neglectBGFrames::Bool = true
-  "Number of frames that should be averaged together"
+  "Number of frames to average. More frames give less noise."
   numAverages::Int64 = 1
-  "Number of periods within a frame that should be averaged together"
+  "Number of neighboring periods to average."
   numPeriodAverages::Int64 = 1
-  "Number of periods within a frame that should be grouped together, i.e. interpreted as one period"
+  "Number of periods that form one long period."
   numPeriodGrouping::Int64 = 1
-  "If spectral leakage should be corrected"
+  "Correct spectral leakage."
   spectralLeakageCorrection::Bool = false
-  "If measurement data should be loaded as two real numbers instead of a complex one"
+  "Load the real and imaginary parts as real numbers."
   loadasreal::Bool = false
 end
 

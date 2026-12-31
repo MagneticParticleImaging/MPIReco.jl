@@ -9,7 +9,7 @@
 #
 # ```julia
 # using MPIReco, CUDA
-# x = reconstruct("SinglePatch", measurement; params..., solver=CGNR, arrayType=CuArray)
+# x = reconstruct("SinglePatch", measurement; params..., solver="CGNR", arrayType=CuArray)
 # ```
 #
 # For AMD GPUs use `ROCArray` (AMDGPU.jl), for Apple GPUs `MtlArray` (Metal.jl). The files are read
@@ -28,7 +28,7 @@ nothing #hide
 sf = MPIFile(joinpath(datadir, "calibrations", "7.mdf"))
 measurement = MPIFile(joinpath(datadir, "measurements", "20211226_204612_Dice", "1.mdf"))
 params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAverages=10,
-          solver=CGNR, iterations=20, penalties=L2(0.1f0))
+          solver="CGNR", iterations=20, penalties=[L2(0.1f0)])
 x_gpu = reconstruct("SinglePatch", measurement; params..., arrayType=JLArray)
 x_cpu = reconstruct("SinglePatch", measurement; params...)
 norm(parent(x_gpu) - parent(x_cpu)) / norm(parent(x_cpu))

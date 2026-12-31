@@ -25,9 +25,13 @@ meters. Values that are `nothing` are those of the calibration. `deadPixels` are
 calibration failed, they are interpolated from their neighbors.
 """
 @parameter struct SystemMatrixGriddingParameter <: AbstractSystemMatrixGriddingParameter
+  "Number of voxels along each axis. That of the calibration if not given."
   gridsize::Union{Nothing, Vector{Int64}} = nothing
+  "Field of view in meters along each axis. That of the calibration if not given."
   fov::Union{Nothing, Vector{Float64}} = nothing
+  "Center of the image in meters. That of the calibration if not given."
   center::Union{Nothing, Vector{Float64}} = nothing
+  "Indices of positions whose calibration failed. They are interpolated from their neighbors."
   deadPixels::Union{Nothing, Vector{Int64}} = nothing
 end
 
@@ -61,12 +65,19 @@ For a calibration with several periods per frame, `numPeriodGrouping` of the fre
 how they are read: with 1, each period is a patch, and the rows are the frequency components of every patch. With the
 number of patches, all periods form one long period, and the data is reconstructed as a single patch.
 """
-@parameter struct DenseSystemMatrixParameters{F <: AbstractFrequencyFilterParameter, G <: AbstractSystemMatrixGriddingParameter} <: AbstractSystemMatrixParameters
-  sf::MPIFile
+@parameter struct DenseSystemMatrixParameters{F <: AbstractFrequencyFilterParameter, G <: AbstractSystemMatrixGriddingParameter,
+                                              SF <: MPIFile} <: AbstractSystemMatrixParameters
+  "Calibration with the system matrix, an `MPIFile` or a `MultiContrastFile` with one per tracer."
+  sf::SF
+  "Selection of the frequency components."
   freqFilter::F = SNRThresholdFrequencyFilterParameter()
+  "Grid of the image."
   gridding::G = NoGridding()
+  "Subtract the background measurements of the calibration."
   calibBGCorrection::Bool = false
+  "Correct the transfer function of the receiver. By default if the file has one."
   tfCorrection::Union{Bool, Nothing} = nothing
+  "Load the real and imaginary parts as real numbers."
   loadasreal::Bool = false
 end
 

@@ -18,7 +18,7 @@
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
   params[:penalties] = [L2(0.0f0)]
-  params[:solver] = Kaczmarz
+  params[:solver] = "Kaczmarz"
 
   c1 = reconstruct("SinglePatch", b; params...)
   @test Tomograms.dims(c1) == names
@@ -120,7 +120,7 @@
   params[:spectralLeakageCorrection] = true
   params[:sf] = bSF
   params[:penalties] = [L2(0.0f0)]
-  params[:solver] = Kaczmarz
+  params[:solver] = "Kaczmarz"
 
   freqs = filterFrequencies(bSF; minFreq = params[:minFreq], recChannels = params[:recChannels], SNRThresh = params[:SNRThresh])
   c11a = reconstruct("SinglePatch", b; params...)

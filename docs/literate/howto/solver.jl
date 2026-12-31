@@ -2,7 +2,7 @@
 #
 # The solvers come from
 # [RegularizedLeastSquares.jl](https://github.com/JuliaImageRecon/RegularizedLeastSquares.jl). The
-# parameter `solver` selects one by its type. This guide shows how to change it and its options.
+# setting `solver` selects one by its name. This guide shows how to change it and its options.
 
 using MPIReco
 include(joinpath(pkgdir(MPIReco), "docs", "utils", "figures.jl")) #hide
@@ -20,9 +20,9 @@ params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAver
 # is the conjugate gradient method, and `FISTA` and `ADMM` support further penalties. The titles in
 # the figure give the solver and the number of iterations:
 
-solvers = [(Kaczmarz, 3), (CGNR, 20), (ADMM, 20)]
+solvers = [("Kaczmarz", 3), ("CGNR", 20), ("ADMM", 20)]
 images = map(solvers) do (solver, iterations)
-  ("$solver, $iterations", reconstruct("SinglePatch", measurement; params..., solver, iterations, penalties=L2(0.1f0)))
+  ("$solver, $iterations", reconstruct("SinglePatch", measurement; params..., solver, iterations, penalties=[L2(0.1f0)]))
 end
 fig = images_figure(images) #hide
 save("solver.png", fig) #hide
@@ -44,24 +44,30 @@ nothing #hide
 #
 # ## Setting options
 #
-# The options of the solvers are parameters too, and are described in
-# [`LeastSquaresSolverParameter`](@ref). For example, `Kaczmarz` can go through the rows in a random
+# The options of the solvers are keywords too. `MPIReco.help("SinglePatch", :solver)` and the page
+# [Reconstructions](@ref single-patch) describe them. For example, `Kaczmarz` can go through the rows in a random
 # order, where the probability of a row depends on its squared norm:
 
-x = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=L2(0.1f0), randomized=true, seed=1);
+x = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=[L2(0.1f0)], randomized=true, seed=1);
 
-# Options that a solver does not have are ignored, so the solver can be changed without removing
-# them.
+# An option of another solver is skipped with a warning. The solver and its options can also be given as an object, a
+# solver spec of [TomographicProblems.jl](https://github.com/JuliaImageRecon/TomographicProblems.jl), or as a spec of a
+# solver of your own. The keywords then set the options of this spec:
+
+x = reconstruct("SinglePatch", measurement; params..., penalties=[L2(0.1f0)], iterations=20,
+                solver=CGNRSpec(; normalizeReg=SystemMatrixBasedNormalization()));
+
+#
 #
 # ## Scaling the penalties
 #
 # `normalizeReg` sets how the weights of the penalties are scaled. The default
-# `SystemMatrixBasedNormalization()` scales them with the mean squared norm of the columns of the
-# system matrix, so that similar weights work for different calibrations. `NoNormalization()` uses
-# the weights as they are. The default, written out, is:
+# `"matrix"`, `SystemMatrixBasedNormalization()`, scales them with the mean squared norm of the columns of the
+# system matrix, so that similar weights work for different calibrations. `"none"` uses
+# the weights as they are, which is also the default of a spec given as an object. The default, written out, is:
 
-x = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=L2(0.1f0),
-                normalizeReg=SystemMatrixBasedNormalization());
+x = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=[L2(0.1f0)],
+                normalizeReg="matrix");
 
 # A weight `λ` means the same for every solver: they minimize `½||S c - u||² + R(c)`, where `L2(λ)` is
 # `λ/2 ||c||²`. The exception is a further penalty of `Kaczmarz`, which is applied once after each iteration.

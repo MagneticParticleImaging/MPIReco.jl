@@ -21,7 +21,7 @@ params = (; sf, minFreq=80e3, recChannels=1:2, SNRThresh=2, frames=1:10, numAver
 # together with its parameters and inputs, and computes again only if they change. The results belong
 # to the plan, so keep the plan and build it again after a change:
 
-plan = MPIRecoPlan("SinglePatch"; params..., iterations=3, penalties=L2(0.1f0))
+plan = MPIRecoPlan("SinglePatch"; params..., iterations=3, penalties=[L2(0.1f0)])
 algo = build(plan)
 x1 = reconstruct(algo, measurement)
 
@@ -47,8 +47,8 @@ cachesize!(plan, :systemmatrix, 6);
 # `reconstruct(name, ...)` keeps the plan with its caches for the next call with the same name, so the
 # second call here does not read the system matrix again:
 
-x1 = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=L2(0.1f0))
-x2 = reconstruct("SinglePatch", measurement; params..., iterations=10, penalties=L2(0.1f0));
+x1 = reconstruct("SinglePatch", measurement; params..., iterations=3, penalties=[L2(0.1f0)])
+x2 = reconstruct("SinglePatch", measurement; params..., iterations=10, penalties=[L2(0.1f0)]);
 
 # Each call sets its keywords on a copy of the kept plan, so the keywords of one call do not carry over
 # to the next. The plan is loaded again if its file changed. With `cache=false`, a call neither uses nor

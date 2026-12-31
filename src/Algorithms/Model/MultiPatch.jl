@@ -18,6 +18,7 @@ struct DefaultFocusFieldPositions <: AbstractFocusFieldPositions end
 Given positions, a matrix with a column for each patch or system matrix in meters.
 """
 @parameter struct CustomFocusFieldPositions{T<:AbstractArray} <: AbstractFocusFieldPositions
+  "Positions in meters, a matrix with a column for each patch or system matrix."
   positions::T
 end
 """
@@ -61,8 +62,11 @@ with a column per system matrix, replace the grids of the files. `grid` is the g
 In the keys of caches, `systemMatrices` enter by identity: after changing them in place, call `emptycaches!`.
 """
 @parameter struct ExplicitMultiPatchParameter <: AbstractMultiPatchOperatorParameter
+  "Number of the system matrix for each patch. Each patch has its own if not given."
   mapping::Union{Nothing, Vector{Int64}} = nothing
+  "Subtract the background measurements of the calibrations."
   calibBGCorrection::Bool = false
+  "Correct the transfer function of the receiver."
   tfCorrection::Bool = true
   SFGridCenter::AbstractArray = zeros(0,0)
   systemMatrices::Union{Nothing, AbstractArray} = nothing
@@ -90,8 +94,11 @@ Assigns to each patch the system matrix of the same gradient with the nearest po
 to the nearest voxel of the grid, which saves system matrices that are interpolated to the positions between them.
 """
 @parameter struct RegularMultiPatchOperatorParameter <: AbstractMultiPatchOperatorParameter
+  "Subtract the background measurements of the calibrations."
   calibBGCorrection::Bool = false
+  "Move the patches to the nearest voxel, which needs fewer system matrices."
   roundPatches::Bool = false
+  "Correct the transfer function of the receiver."
   tfCorrection::Bool = true
 end
 operatorkwargs(params::RegularMultiPatchOperatorParameter, patches) =
@@ -110,10 +117,15 @@ system matrices. The image lies in the space of the scanner. The preprocessing h
 """
 @parameter struct MultiPatchParameters{F <: AbstractFrequencyFilterParameter, O <: AbstractMultiPatchOperatorParameter,
                                        FF <: AbstractFocusFieldPositions, FFSF <: AbstractFocusFieldPositions} <: AbstractImagingModelParameters
+  "Calibrations with the system matrices, a `MultiMPIFile`."
   sf::MultiMPIFile
+  "Selection of the frequency components."
   freqFilter::F = SNRThresholdFrequencyFilterParameter()
+  "Assignment of the system matrices to the patches."
   opParams::O = RegularMultiPatchOperatorParameter()
+  "Focus field positions of the patches."
   ffPos::FF = DefaultFocusFieldPositions()
+  "Focus field positions of the system matrices."
   ffPosSF::FFSF = DefaultFocusFieldPositions()
 end
 frequencies(params::MultiPatchParameters, algoT) = params.freqFilter(algoT, params.sf)
@@ -122,7 +134,7 @@ needsmeasurement(::MultiPatchParameters) = true
 # The patches of the next measurement are usually the same, so the operator is cached
 @cached :shared function (params::MultiPatchParameters)(::Type{<:AbstractMPIRecoAlgorithm},
                                                                   freqs::AbstractVector,
-                                                                  solver::Type{<:AbstractLinearSolver},
+                                                                  solver::Type{<:AbstractLinearSolverSpec},
                                                                   patches::PatchGeometry)
   @debug "Building the multi-patch operator" patches = length(patches) systemmatrices = length(params.sf)
   positions = patchpositions(params.ffPos, patches)

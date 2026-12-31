@@ -26,7 +26,7 @@ using MPIReco
     params[:spectralLeakageCorrection] = true
     params[:sf] = bSF
     params[:penalties] = [L2(0.0f0)]
-    params[:solver] = Kaczmarz
+    params[:solver] = "Kaczmarz"
     c1 = reconstruct("SinglePatch", b; params...)
 
     params[:gridsize] = [36,36,1]
