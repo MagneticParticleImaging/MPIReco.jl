@@ -1,59 +1,57 @@
+# Code layout: `MPIOperators/` (module `MPIOperators`, system matrices and other operators), `Core/` (module `Iterative`, the
+# problem for TomographicProblems without files and plans), `Measurements/` (processing of measurements beyond MPIFiles) and
+# `Algorithms/` (the reconstruction steps and plans that connect them with the files).
+
+"""
+Reconstruction of magnetic particle imaging (MPI) data on CPUs and GPUs with measured system matrices.
+
+`MPIFile` opens measurements and calibrations, and [`reconstruct`](@ref) computes the image, for example
+`reconstruct("SinglePatch", measurement; sf = calibration, SNRThresh = 2, iterations = 3, penalties = [L2(0.1)])`.
+[`MPIRecoForms`](@ref) lists the reconstructions, and [`MPIReco.help`](@ref) describes their settings.
+"""
 module MPIReco
   using Reexport
   @reexport using RegularizedLeastSquares
-  using RegularizedLeastSquares.LinearOperators
-  @reexport using ImageUtils
+  @reexport using TomographicProblems
+  using TomographicProblems: AbstractLinearSolverSpec, AbstractPenalty, AbstractConstraint, PenaltyTerm, ConstraintTerm
+  using RegularizedLeastSquares: dot_with_matrix_row, kaczmarz_update!
   @reexport using MPIFiles
+  import Tomograms
+  using Tomograms: Tomogram, GridGeometry, GridAxis, NumericAxis
   const shape = MPIFiles.shape
   @reexport using AbstractImageReconstruction
-  using AbstractImageReconstruction.AbstractTrees
-  using LRUCache
+  using AbstractImageReconstruction.StructUtils
   using Adapt
+  using Compat: @compat
   @reexport using DSP
-  using ProgressMeter
-  using Unitful
   using Statistics
 
   using LinearAlgebra
   using SparseArrays
-  using Distributed
-  using DistributedArrays
-  # using TensorDecompositions
-  using IniFile
-  import LinearAlgebra: ldiv!, \, mul!
-  # TODO sort out import for Base and AbstractImageReconstruction to avoid boiler plate
-  import Base: put!, take!
-  import AbstractImageReconstruction: process, parameter, reconstruct
+  import AbstractImageReconstruction: reconstruct
   using FFTW
   using LinearOperatorCollection
   using RelocatableFolders
 
 
-  include("AlgorithmInterface.jl")
-  include("Background.jl")
-  include("PreProcessing/PreProcessing.jl")
-  include("LeastSquares.jl")
-  include("Utils.jl")
-  include("MultiContrast.jl")
-  include("RecoParameters.jl")
-  include("SystemMatrix/SystemMatrix.jl")
-  include("Weighting.jl")
-  include("TemporalRegularization/TemporalRegularization.jl")
-  include("Reconstruction.jl")
-  include("MultiPatch.jl")
-  include("MotionCompensation/MotionCompensation.jl")
-  include("Algorithms/Algorithms.jl")
-  include("Serialisation.jl")
-  include("Callbacks.jl")
-
-  function __init__()
-    if haskey(ENV, "MPIRECO_PLAN_DIRS")
-      dirs = ENV["MPIRECO_PLAN_DIRS"]
-      for dir in filter(!isempty, split(dirs, ","))
-        @debug "Adding RecoPlan directory $dir"
-        addRecoPlanPath(dir)
-      end
+  include("MPIOperators/MPIOperators.jl")
+  @reexport using .MPIOperators
+  # The functions that are not exported are in reach as well, such as `MPIReco.converttoreal`
+  for name in names(MPIOperators; all = true)
+    if !startswith(string(name), "#") && !(name in (:MPIOperators, :eval, :include, :shape))
+      @eval import .MPIOperators: $name
     end
   end
-  
+  import MPIFiles: calibSize, calibFov, filterFrequencies
+
+  include("Utils.jl")
+  include("Images.jl")
+  include("Core/Core.jl")
+  @reexport using .Iterative
+  include("Measurements/Measurements.jl")
+  include("Algorithms/Algorithms.jl")
+  include("Callbacks.jl")
+
+  __init__() = addplandirs()
+
 end # module

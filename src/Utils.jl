@@ -1,54 +1,18 @@
-export consistenceCheck, generateHeaderDictOnline
-import Base: ndims
-import MPIFiles: calibSize, calibFov, filterFrequencies
-if VERSION >= v"1.0.0"
-  export squeeze
-else
-  import Base: squeeze
-end
-squeeze(A) = dropdims(A, dims=tuple(findall(([size(A)...].==1))...))
-
-gridresult(result::Array, grid, ::MPIFile) = gridresult(result, grid, 1)
-gridresult(result::Array, grid, sf::AbstractVector{MPIFile}) = gridresult(result, grid, length(sf))
-gridresult(result::Array, grid::RegularGridPositions, numcolors::Int64) = gridresult(result, shape(grid), numcolors)
-function gridresult(result::Array, shp::AbstractVector{Int64}, numcolors::Int64)
-  cArray = Array{Float32}(undef, numcolors, shp..., size(result)[end])
-  result = reshape(result, reduce(*, shp), numcolors, :)
-  result = permutedims(result, [2, 1, 3])
-  cArray[:] = result[:]
-  return cArray
+# the ratio of the selection field gradients of a calibration and a measurement, given as a file or by its gradients
+gradientRatio(sf::MPIFile, data::MPIFile) = gradientRatio(sf, acqGradient(data))
+function gradientRatio(sf::MPIFile, gradients)
+  if ismissing(acqGradient(sf)) || isnothing(acqGradient(sf)) || ismissing(gradients) || isnothing(gradients)
+    return 1.0
+  elseif iszero(acqGradient(sf)[1]) || iszero(gradients[1])
+    throw(ArgumentError("a file stores a zero selection field gradient; placing patches by their focus field " *
+                        "positions needs the gradients"))
+  else 
+    return acqGradient(sf)[1] / gradients[1]
+  end
 end
 
-function generateHeaderDict(bSF::MPIFile, b::MPIFile)
-  #header["spatialorder"] TODO
-  header = loadMetadata(b)
-  header[:datatype] = "MPI"
-  header[:dim] = ndims(b)
-  header[:size] = calibSize(bSF)
-  return header
-end
-
-
-const onlineParams = [:version, :uuid, :time, :dfStrength, :acqGradient,
-  :scannerFacility, :scannerOperator, :scannerManufacturer, :scannerName,
-  :scannerTopology, :acqFramePeriod, :acqNumPeriodsPerFrame, :acqNumAverages,
-  :acqStartTime, :acqOffsetField, :acqOffsetFieldShift,
-  :dfNumChannels, :dfPhase, :dfBaseFrequency, :dfDivider,
-  :dfCycle, :dfWaveform, :rxNumChannels, :rxBandwidth,
-  :rxNumSamplingPoints, :rxTransferFunction] # needs to be extended
-  # :tracerName, :tracerBatch, :tracerVendor, :tracerVolume, :tracerConcentration,
-  # :tracerSolute, :tracerInjectionTime,
-function generateHeaderDictOnline(bSF::MPIFile, b::MPIFile)
-   header = loadMetadata(b, onlineParams)
-   header["datatype"] = "MPI"
-   header["dim"] = ndims(b)
-   header["size"] = calibSize(bSF)
-  return header
-end
-
-# multi patch fallback
-generateHeaderDict(bSF::MPIFile, b::Vector) = generateHeaderDict(bSF,b[1])
-
+export consistenceCheck
+# warn if the gradients, the drive fields or the transfer functions of a calibration and a measurement differ
 function consistenceCheck(bSF::MPIFile, bMeas::MPIFile)
   if !(isnothing(acqGradient(bSF)) || isnothing(acqGradient(bMeas))) # /acquisition/gradient is optional
     gSF = acqGradient(bSF)[:,:,1,1]
@@ -98,152 +62,4 @@ function consistenceCheck(bSFs::Vector{T}, bMeass::Vector{T}) where {T<:MPIFile}
     bSF=bSFs[i]
     consistenceCheck(bSF,bMeas)
   end
-end
-
-### deprecated function names
-acqDate(b) = acqStartTime(b)
-subjectName(b) = experimentSubject(b)
-scanName(b) = experimentName(b)
-expno(b) = experimentNumber(b)
-numAverages(b) = acqNumAverages(b)
-frequencies(b) = rxFrequencies(b)
-operator(b) = scannerOperator(b)
-numReceivers(b) = rxNumChannels(b)
-bandwidth(b) = rxBandwidth(b)
-tracer(b) = tracerName(b)
-description(b) = experimentDescription(b)
-getSNRAllFrequencies(b) = calibSNR(b)[:,:,1]
-measPath(b::BrukerFile) = b.path
-measPath(b::MDFFile) = b.filename
-gridSize(b::MPIFile) = squeeze(calibSize(b))
-gridSizeCommon(bs::MPIFile) = gridSize(bs)
-fov(b::MPIFile) = calibFov(b)
-sfGradient(b::MPIFile) = diag(acqGradient(b)[:,:,1,1])
-sfGradient(b::MPIFile,dim) = sfGradient(b)[dim]
-numFreq(b::MPIFile) = rxNumFrequencies(b)
-ffPos(b::MPIFile; kargs...) = squeeze(acqOffsetFieldShift(b))
-function ffPos(b::Vector{T}; alpha=[0,0,0]) where {T<:BrukerFile} # this seems to be wrong
-  fovCenter = zeros(3,length(b))
-  for l=1:length(b)
-    fovCenter[:,l] = ffPos(b[l], alpha=alpha)
-  end
-  return fovCenter
-end
-numScans(b) = acqNumFrames(b)
-dfcycle(b::MPIFile) = dfCycle(b)
-ndims(b::MPIFile) = sum( (dfStrength(b) .> 0.00001) )
-numPatches(b) = acqNumPeriodsPerFrame(b)
-voxelSize(b::MPIFile) = fov(b) ./ gridSize(b)
-voxelVolume(b::MPIFile) = prod( voxelSize(b) ) * 1000 #in Liter
-dfFov(b) = squeeze(acqFov(b))
-numTimePoints(b::MPIFile) = rxNumSamplingPoints(b)
-MPIFiles.rxNumSamplingPoints(f::Vector{<:MPIFile}) = rxNumSamplingPoints(f[1])
-MPIFiles.acqNumPeriodsPerFrame(f::Vector{<:MPIFile}) = acqNumPeriodsPerFrame(f[1])
-
-
-# Multi-Patch setting
-function filterFrequencies(bSFs::MultiMPIFile; kargs...)
-  return union([filterFrequencies(bSF; kargs...) for bSF in bSFs]...)
-end
-
-function rowEnergy(A::AbstractMatrix{Complex{T}}) where T
-  M = size(A,1)
-  energy = zeros(T, M)
-  for m=1:M
-    energy[m] = sqrt(rownorm²(A,m))
-  end
-
-  return energy
-end
-
-function rowEnergy(A::AbstractMatrix{T}) where {T<:Real}
-  M = size(A,1)
-  energy = zeros(T, M)
-  for m=1:M
-    energy[m] = sqrt(rownorm²(A,m))
-  end
-
-  return energy
-end
-
-function normalizeRows!(A::AbstractMatrix, u)
-  energy = rowEnergy(A)
-  for m=1:length(energy)
-    if energy[m] > 0
-      A[:,m] /= energy[m]
-      u[m,:] /= energy[m]
-    end
-  end
-
-  return energy
-end
-
-function calculateNoise(x; sizeRegion = 5)
-  xHat = fft(x)
-
-  multIdx = UnitRange{Int64}[]
-  for d=1:ndims(x)
-    sr = floor(Int, min(size(xHat,d)/2-1, sizeRegion) )
-    push!(multIdx, floor(Int,size(xHat,d)/2-sr):floor(Int,size(xHat,d)/2+sr))
-  end
-
-  xHatSub = (xHat[multIdx...])[:]
-
-  noise = norm(xHatSub, 2) / sqrt(length(xHatSub)*length(xHat) )
-
-  # sigma = weight*sqrt(1/(N-1))*norm(S,2); from Alex code
-
-  return noise
-end
-
-
-function calculateSNR(x)
-  signal = norm(x[:],Inf)
-  noise = calculateNoise(x)
-
-  if noise == 0 || signal == 0
-    SNR = 0
-  else
-    SNR = signal/noise
-  end
-  return SNR
-end
-
-
-function calculateTraceOfNormalMatrix(A::AbstractMatrix, weights::Vector)
-  energy = rowEnergy(A)
-
-  trace = norm(weights[1:size(A)[1]] .* energy)^2
-  return trace
-end
-
-function calculateTraceOfNormalMatrix(A::AbstractMatrix, weights::Nothing)
-  energy = rowEnergy(A)
-  return  norm(energy)^2
-end
-
-function constraint!(x, enforcePositive, enforceReal)
-  enforceReal ? enfReal!(x) : nothing
-  enforcePositive ? enfPos!(x) : nothing
-end
-
-softThreshold(x,sigma) = (abs(x) > sigma)*sign(x)*(abs(x)-sigma)
-
-function gradientRatio(sf::MPIFile, data::MPIFile)
-  if ismissing(acqGradient(sf)) || isnothing(acqGradient(sf)) || ismissing(acqGradient(data)) || isnothing(acqGradient(data))
-    return 1.0
-  else 
-    return acqGradient(sf)[1] / acqGradient(data)[1]
-  end
-end
-
-function calcSpacingAndOffset(sf::MPIFile, data::MPIFile, grid)
-  pixspacing = (spacing(grid) * gradientRatio(sf, data)) * 1000u"mm"
-  fov = round.(calibFov(sf), digits=9) # everything below nm is a numerical error
-  if !isnothing(acqGradient(data))
-    offset = (ffPos(data) .- 0.5fov) * gradientRatio(sf, data) * 1000u"mm" .+ 0.5pixspacing
-  else
-    offset = (-0.5fov) * 1000u"mm" .+ 0.5pixspacing
-  end
-  return pixspacing, offset
 end

@@ -1,0 +1,352 @@
+modality = "MPI"
+syntax = 1
+version = "0.1.0"
+
+[plan]
+_type = "MPIReco.IterativeReconstruction"
+
+    [plan.bgEstimation]
+    _type = "MPIReco.BackgroundEstimationParameters"
+
+        [plan.bgEstimation.bgDict]
+        _type = "MPIReco.BGDictParameter"
+
+    [plan.model]
+    _type = "MPIReco.DenseSystemMatrixParameters"
+
+        [plan.model.freqFilter]
+        _type = "MPIReco.SNRThresholdFrequencyFilterParameter"
+
+            [plan.model.freqFilter._links.maxFreq]
+            fn = "MPIReco.defaultParameterMaxFreq"
+            sources = ["^.sf"]
+
+            [plan.model.freqFilter._links.minFreq]
+            fn = "MPIReco.defaultParameterMinFreq"
+            sources = ["^.sf"]
+
+        [plan.model.gridding]
+        _type = "MPIReco.SystemMatrixGriddingParameter"
+
+            [plan.model.gridding._links.center]
+            fn = "MPIReco.defaultParameterCalibCenter"
+            sources = ["^.sf"]
+
+            [plan.model.gridding._links.fov]
+            fn = "MPIReco.defaultParameterCalibFov"
+            sources = ["^.sf"]
+
+            [plan.model.gridding._links.gridsize]
+            fn = "MPIReco.defaultParameterGridSize"
+            sources = ["^.sf"]
+
+    [plan.pre]
+    _type = "MPIReco.CommonPreProcessingParameters"
+
+        [plan.pre.measBGCorrection]
+        _type = "MPIReco.NoBackgroundCorrectionParameters"
+
+    [plan.reco]
+    _type = "MPIReco.LeastSquaresSolverParameter"
+
+        [plan.reco.regParams]
+        _type = "MPIReco.RegularizationParameters"
+
+            [plan.reco.regParams.constraints]
+            _type = "MPIReco.ConstraintParameters"
+
+        [plan.reco.solver]
+        _type = "TomographicProblems.RegLS.KaczmarzSpec"
+
+            [plan.reco.solver.normalizeReg]
+            _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                [plan.reco.solver.normalizeReg._value]
+
+    [plan.weighting]
+    _type = "MPIReco.NoWeightingParameters"
+
+[form]
+label = "Single patch with background"
+help = "Estimates the image and the background together."
+
+    [[form.entries]]
+    key = "sf"
+    target = "model.sf"
+    label = "System matrix"
+    group = "System matrix"
+    [[form.entries]]
+    key = "calibBGCorrection"
+    target = "model.calibBGCorrection"
+    label = "Background of the calibration"
+    group = "System matrix"
+    [[form.entries]]
+    key = "frames"
+    target = "pre.frames"
+    label = "Frames"
+    group = "Measurement"
+    [[form.entries]]
+    key = "numAverages"
+    target = "pre.numAverages"
+    label = "Averaged frames"
+    group = "Measurement"
+    [[form.entries]]
+    key = "neglectBGFrames"
+    target = "pre.neglectBGFrames"
+    label = "Count only object frames"
+    group = "Advanced measurement options"
+    [[form.entries]]
+    key = "numPeriodAverages"
+    target = ["pre.numPeriodAverages", "model.freqFilter.numPeriodAverages"]
+    label = "Averaged periods"
+    group = "Advanced measurement options"
+    [[form.entries]]
+    key = "numPeriodGrouping"
+    target = ["pre.numPeriodGrouping", "model.freqFilter.numPeriodGrouping"]
+    label = "Grouped periods"
+    group = "Advanced measurement options"
+    [[form.entries]]
+    key = "tfCorrection"
+    target = ["pre.tfCorrection", "model.tfCorrection"]
+    label = "Transfer function"
+    group = "Corrections"
+    [[form.entries]]
+    key = "spectralLeakageCorrection"
+    target = "pre.spectralLeakageCorrection"
+    label = "Spectral leakage"
+    group = "Corrections"
+    [[form.entries]]
+    key = "measBGCorrection"
+    target = "pre.measBGCorrection"
+    label = "Background"
+    group = "Corrections"
+
+        [[form.entries.choices]]
+        name = "none"
+        help = "No correction."
+        [[form.entries.choices]]
+        name = "internal"
+        help = "Subtracts the background frames of the measurement itself."
+
+            [form.entries.choices.value]
+            _type = "MPIReco.InternalBackgroundCorrectionParameters"
+
+            [[form.entries.choices.entries]]
+            key = "interpolateBG"
+            target = "interpolateBG"
+            label = "Interpolation"
+        [[form.entries.choices]]
+        name = "external"
+        help = "Subtracts a measurement without an object."
+
+            [form.entries.choices.value]
+            _type = "MPIReco.SimpleExternalBackgroundCorrectionParameters"
+
+            [[form.entries.choices.entries]]
+            key = "emptyMeas"
+            target = "emptyMeas"
+            label = "Empty measurement"
+            [[form.entries.choices.entries]]
+            key = "bgFrames"
+            target = "bgFrames"
+            label = "Background frames"
+        [[form.entries.choices]]
+        name = "interpolated"
+        help = "Interpolates between measurements without an object before and after."
+
+            [form.entries.choices.value]
+            _type = "MPIReco.LinearInterpolatedExternalBackgroundCorrectionParameters"
+
+            [[form.entries.choices.entries]]
+            key = "emptyMeas"
+            target = "emptyMeas"
+            label = "Empty measurement"
+            [[form.entries.choices.entries]]
+            key = "bgFrames"
+            target = "bgFrames"
+            label = "Background frames"
+            [[form.entries.choices.entries]]
+            key = "bgFramesPost"
+            target = "bgFramesPost"
+            label = "Background frames after"
+    [[form.entries]]
+    key = "SNRThresh"
+    target = "model.freqFilter.SNRThresh"
+    label = "SNR threshold"
+    group = "Frequencies"
+    [[form.entries]]
+    key = "minFreq"
+    target = "model.freqFilter.minFreq"
+    label = "Lowest frequency"
+    group = "Frequencies"
+    unit = "Hz"
+    [[form.entries]]
+    key = "maxFreq"
+    target = "model.freqFilter.maxFreq"
+    label = "Highest frequency"
+    group = "Frequencies"
+    unit = "Hz"
+    [[form.entries]]
+    key = "recChannels"
+    target = "model.freqFilter.recChannels"
+    label = "Receive channels"
+    group = "Frequencies"
+    [[form.entries]]
+    key = "maxMixingOrder"
+    target = "model.freqFilter.maxMixingOrder"
+    label = "Largest mixing order"
+    group = "Advanced frequency options"
+    [[form.entries]]
+    key = "numSidebandFreqs"
+    target = "model.freqFilter.numSidebandFreqs"
+    label = "Sideband frequencies"
+    group = "Advanced frequency options"
+    [[form.entries]]
+    key = "loader"
+    target = "bgEstimation.bgDict.loader"
+    label = "Background sources"
+    group = "Background estimation"
+    [[form.entries]]
+    key = "dictSize"
+    target = "bgEstimation.bgDict.dictSize"
+    label = "Patterns"
+    group = "Background estimation"
+    [[form.entries]]
+    key = "β"
+    target = "bgEstimation.β"
+    label = "Background weight"
+    group = "Background estimation"
+    [[form.entries]]
+    key = "iterations"
+    target = "reco.solver.iterations"
+    label = "Iterations"
+    group = "Solver"
+    limits = [1, 10000]
+    [[form.entries]]
+    key = "shuffleRows"
+    target = "reco.solver.shuffleRows"
+    label = "Shuffled rows"
+    group = "Solver"
+    [[form.entries]]
+    key = "randomized"
+    target = "reco.solver.randomized"
+    label = "Random rows"
+    group = "Advanced solver options"
+    [[form.entries]]
+    key = "subMatrixFraction"
+    target = "reco.solver.subMatrixFraction"
+    label = "Fraction of random rows"
+    group = "Advanced solver options"
+    limits = [0, 1]
+    [[form.entries]]
+    key = "greedy_randomized"
+    target = "reco.solver.greedy_randomized"
+    label = "Greedy random rows"
+    group = "Advanced solver options"
+    [[form.entries]]
+    key = "seed"
+    target = "reco.solver.seed"
+    label = "Random seed"
+    group = "Advanced solver options"
+    [[form.entries]]
+    key = "normalizeReg"
+    target = "reco.solver.normalizeReg"
+    label = "Penalty scaling"
+    help = "Scaling of the penalty weights with the mean size of the system matrix."
+    group = "Advanced solver options"
+
+        [[form.entries.choices]]
+        name = "matrix"
+        [[form.entries.choices]]
+        name = "none"
+
+            [form.entries.choices.value]
+            _type = "RegularizedLeastSquares.NoNormalization"
+
+                [form.entries.choices.value._value]
+    [[form.entries]]
+    key = "penalties"
+    target = "reco.regParams.penalties"
+    label = "Penalties"
+    group = "Regularization"
+    [[form.entries]]
+    key = "enforcePositive"
+    target = "reco.regParams.constraints.enforcePositive"
+    label = "Positive values"
+    group = "Regularization"
+    [[form.entries]]
+    key = "enforceReal"
+    target = "reco.regParams.constraints.enforceReal"
+    label = "Real values"
+    group = "Regularization"
+    [[form.entries]]
+    key = "gridsize"
+    target = "model.gridding.gridsize"
+    label = "Image size"
+    group = "Image"
+    unit = "voxels"
+    [[form.entries]]
+    key = "fov"
+    target = "model.gridding.fov"
+    label = "Field of view"
+    group = "Image"
+    unit = "m"
+    [[form.entries]]
+    key = "center"
+    target = "model.gridding.center"
+    label = "Center"
+    group = "Image"
+    unit = "m"
+    [[form.entries]]
+    key = "weighting"
+    target = "weighting"
+    label = "Weights"
+    group = "Weights"
+
+        [[form.entries.choices]]
+        name = "none"
+        help = "All frequency components have the same weight."
+        [[form.entries.choices]]
+        name = "calibration"
+        help = "Less weight for components with much noise in the background measurements of the calibration."
+
+            [form.entries.choices.value]
+            _type = "MPIReco.SystemMatrixWhiteningWeightingParameters"
+        [[form.entries.choices]]
+        name = "whitening"
+        help = "Less weight for components with much noise in a measurement."
+
+            [form.entries.choices.value]
+            _type = "MPIReco.WhiteningWeightingParameters"
+
+            [[form.entries.choices.entries]]
+            key = "whiteningMeas"
+            target = "whiteningMeas"
+            label = "Noise measurement"
+        [[form.entries.choices]]
+        name = "rows"
+        help = "The inverse norm of the rows of the system matrix."
+
+            [form.entries.choices.value]
+            _type = "MPIReco.RowNormWeightingParameters"
+        [[form.entries.choices]]
+        name = "channels"
+        help = "One weight per receive channel."
+
+            [form.entries.choices.value]
+            _type = "MPIReco.ChannelWeightingParameters"
+
+            [[form.entries.choices.entries]]
+            key = "channelWeights"
+            target = "channelWeights"
+            label = "Channel weights"
+    [[form.entries]]
+    key = "loadasreal"
+    target = ["pre.loadasreal", "model.loadasreal"]
+    label = "Real numbers"
+    group = "Computation"
+    [[form.entries]]
+    key = "arrayType"
+    target = "arrayType"
+    label = "Device"
+    group = "Computation"

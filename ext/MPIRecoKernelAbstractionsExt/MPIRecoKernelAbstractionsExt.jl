@@ -7,6 +7,5 @@ using KernelAbstractions.Extras: @unroll
 using Atomix
 
 include("MultiPatch.jl")
-include("Weighting.jl")
 
 end

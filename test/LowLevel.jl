@@ -11,32 +11,32 @@
     params[:iterations] = 1
     params[:spectralLeakageCorrection] = true
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.0f0)]
-    params[:solver] = Kaczmarz
+    params[:penalties] = [L2(0.0f0)]
+    params[:solver] = "Kaczmarz"
 
     # No weighting
-    high = build(MPIRecoPlan("SinglePatch"; params...))
+    high = build(MPIRecoForm("SinglePatch"; params...))
     cHigh = reconstruct(high, b)
     
-    S = high.S
-    u = process(high, high.params.pre, b, high.freqs)
-    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
+    S = high.imaging.operator
+    u = high.pre(typeof(high), b, high.frequencies).data
+    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
 
     # Weighted
-    params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
-    high = build(MPIRecoPlan("SinglePatch"; params...))
+    params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
+    high = build(MPIRecoForm("SinglePatch"; params...))
     cHigh = reconstruct(high, b)
     
-    S = high.S
-    u = process(high, high.params.pre, b, high.freqs)
+    S = high.imaging.operator
+    u = high.pre(typeof(high), b, high.frequencies).data
     weights = high.weights
-    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
+    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
   end
 
     @testset "Single-Patch Sparse" begin
@@ -51,36 +51,36 @@
     params[:iterations] = 3
     params[:spectralLeakageCorrection] = false
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.1f0)]
+    params[:penalties] = [L2(0.1f0)]
     params[:numAverages] = 100
-    params[:solver] = Kaczmarz
+    params[:solver] = "Kaczmarz"
     params[:redFactor] = redFactor
 
     # No weighting
-    high = build(MPIRecoPlan("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
+    high = build(MPIRecoForm("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
     cHigh = reconstruct(high, b)
     
-    S = high.S
-    u = process(high, high.params.pre, b, high.freqs)
-    op = MPIReco.getLinearOperator(high, high.params.reco)
-    cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
+    S = high.imaging.operator
+    u = high.pre(typeof(high), b, high.frequencies).data
+    op = high.imaging.basis
+    cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
 
     # Weighted
-    params[:weightingParams] = WhiteningWeightingParameters(whiteningMeas = bSF)
-    high = build(MPIRecoPlan("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
+    params[:weighting] = WhiteningWeightingParameters(whiteningMeas = bSF)
+    high = build(MPIRecoForm("SinglePatchSparse"; params..., sparseTrafo = "FFT", useDFFoV = false))
     cHigh = reconstruct(high, b)
     
-    S = high.S
-    u = process(high, high.params.pre, b, high.freqs)
-    op = MPIReco.getLinearOperator(high, high.params.reco)
+    S = high.imaging.operator
+    u = high.pre(typeof(high), b, high.frequencies).data
+    op = high.imaging.basis
     weights = high.weights
-    cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
+    cLow = reconstruct("LowLevel", u; S = S, op = op, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
   end
 
   @testset "Multi-Patch" begin
@@ -95,33 +95,36 @@
     params[:iterations] = 1
     params[:spectralLeakageCorrection] = false
     params[:sf] = bSF
-    params[:reg] = [L2Regularization(0.0f0)]
+    params[:penalties] = [L2(0.0f0)]
     params[:tfCorrection] = false
-    params[:solver] = Kaczmarz
+    params[:solver] = "Kaczmarz"
 
     # No weighting
-    high = build(MPIRecoPlan("MultiPatch"; params...))
+    high = build(MPIRecoForm("MultiPatch"; params...))
     cHigh = reconstruct(high, b)
     
-    S = copy(high.ffOp)
-    u = process(high, high.params.pre, b, high.freqs)
-    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver])
+    # The model of several patches depends on the measurement and is built in each run
+    S = copy(high.model(high, high.pre(high, b)).operator)
+    u = high.pre(typeof(high), b, high.frequencies).data
+    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver])
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
 
     # Weighted
-    params[:weightingParams] = RowNormWeightingParameters()
-    high = build(MPIRecoPlan("MultiPatch"; params...))
+    params[:weighting] = RowNormWeightingParameters()
+    high = build(MPIRecoForm("MultiPatch"; params...))
     cHigh = reconstruct(high, b)
     
-    S = copy(high.ffOp)
-    u = process(high, high.params.pre, b, high.freqs)
-    weights = high.weights
-    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], reg = params[:reg], solver = params[:solver], weights = weights)
+    measurement = high.pre(high, b)
+    model = high.model(high, measurement)
+    S = copy(model.operator)
+    u = high.pre(typeof(high), b, high.frequencies).data
+    weights = high.weighting(high, model, measurement)
+    cLow = reconstruct("LowLevel", u; S = S, iterations = params[:iterations], penalties = params[:penalties], solver = params[:solver], weights = weights)
     
     cLow = reshape(cLow, size(cHigh))
-    @test isapprox(cHigh.data.data, cLow)
+    @test isapprox(parent(cHigh), cLow)
   end
 
 end

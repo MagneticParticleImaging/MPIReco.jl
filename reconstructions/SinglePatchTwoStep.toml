@@ -1,0 +1,299 @@
+modality = "MPI"
+syntax = 1
+version = "0.1.0"
+
+[plan]
+_type = "MPIReco.TwoStepReconstruction"
+
+    [plan.high]
+    _type = "MPIReco.IterativeReconstruction"
+
+        [plan.high.bgEstimation]
+        _type = "MPIReco.NoBackgroundEstimationParameters"
+
+        [plan.high.model]
+        _type = "MPIReco.DenseSystemMatrixParameters"
+
+            [plan.high.model.freqFilter]
+            _type = "MPIReco.SNRThresholdFrequencyFilterParameter"
+
+                [plan.high.model.freqFilter._links.maxFreq]
+                fn = "MPIReco.defaultParameterMaxFreq"
+                sources = ["^.sf"]
+
+                [plan.high.model.freqFilter._links.minFreq]
+                fn = "MPIReco.defaultParameterMinFreq"
+                sources = ["^.sf"]
+
+            [plan.high.model.gridding]
+            _type = "MPIReco.SystemMatrixGriddingParameter"
+
+                [plan.high.model.gridding._links.center]
+                fn = "MPIReco.defaultParameterCalibCenter"
+                sources = ["^.sf"]
+
+                [plan.high.model.gridding._links.fov]
+                fn = "MPIReco.defaultParameterCalibFov"
+                sources = ["^.sf"]
+
+                [plan.high.model.gridding._links.gridsize]
+                fn = "MPIReco.defaultParameterGridSize"
+                sources = ["^.sf"]
+
+        [plan.high.pre]
+        _type = "MPIReco.CommonPreProcessingParameters"
+
+            [plan.high.pre.measBGCorrection]
+            _type = "MPIReco.NoBackgroundCorrectionParameters"
+
+        [plan.high.reco]
+        _type = "MPIReco.LeastSquaresSolverParameter"
+
+            [plan.high.reco.regParams]
+            _type = "MPIReco.RegularizationParameters"
+
+                [plan.high.reco.regParams.constraints]
+                _type = "MPIReco.ConstraintParameters"
+
+            [plan.high.reco.solver]
+            _type = "TomographicProblems.RegLS.KaczmarzSpec"
+
+                [plan.high.reco.solver.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [plan.high.reco.solver.normalizeReg._value]
+
+        [plan.high.weighting]
+        _type = "MPIReco.NoWeightingParameters"
+
+    [plan.low]
+    _type = "MPIReco.IterativeReconstruction"
+
+        [plan.low.bgEstimation]
+        _type = "MPIReco.NoBackgroundEstimationParameters"
+
+        [plan.low.model]
+        _type = "MPIReco.DenseSystemMatrixParameters"
+
+            [plan.low.model.freqFilter]
+            _type = "MPIReco.SNRThresholdFrequencyFilterParameter"
+
+                [plan.low.model.freqFilter._links.maxFreq]
+                fn = "MPIReco.defaultParameterMaxFreq"
+                sources = ["^.sf"]
+
+                [plan.low.model.freqFilter._links.minFreq]
+                fn = "MPIReco.defaultParameterMinFreq"
+                sources = ["^.sf"]
+
+            [plan.low.model.gridding]
+            _type = "MPIReco.SystemMatrixGriddingParameter"
+
+                [plan.low.model.gridding._links.center]
+                fn = "MPIReco.defaultParameterCalibCenter"
+                sources = ["^.sf"]
+
+                [plan.low.model.gridding._links.fov]
+                fn = "MPIReco.defaultParameterCalibFov"
+                sources = ["^.sf"]
+
+                [plan.low.model.gridding._links.gridsize]
+                fn = "MPIReco.defaultParameterGridSize"
+                sources = ["^.sf"]
+
+        [plan.low.pre]
+        _type = "MPIReco.CommonPreProcessingParameters"
+
+            [plan.low.pre.measBGCorrection]
+            _type = "MPIReco.NoBackgroundCorrectionParameters"
+
+        [plan.low.reco]
+        _type = "MPIReco.LeastSquaresSolverParameter"
+
+            [plan.low.reco.regParams]
+            _type = "MPIReco.RegularizationParameters"
+
+                [plan.low.reco.regParams.constraints]
+                _type = "MPIReco.ConstraintParameters"
+
+            [plan.low.reco.solver]
+            _type = "TomographicProblems.RegLS.KaczmarzSpec"
+
+                [plan.low.reco.solver.normalizeReg]
+                _type = "RegularizedLeastSquares.SystemMatrixBasedNormalization"
+
+                    [plan.low.reco.solver.normalizeReg._value]
+
+        [plan.low.weighting]
+        _type = "MPIReco.NoWeightingParameters"
+
+[form]
+label = "Single patch in two steps"
+help = "Reconstructs high and low concentrations one after the other."
+
+    [[form.entries]]
+    key = "threshold"
+    target = "threshold"
+    label = "Threshold"
+    group = "Steps"
+    limits = [0, 1]
+    [[form.entries]]
+    key = "highIterations"
+    target = "high.reco.solver.iterations"
+    label = "Iterations, high"
+    group = "Solver"
+    limits = [1, 10000]
+    [[form.entries]]
+    key = "lowIterations"
+    target = "low.reco.solver.iterations"
+    label = "Iterations, low"
+    group = "Solver"
+    limits = [1, 10000]
+    [[form.entries]]
+    key = "highPenalties"
+    target = "high.reco.regParams.penalties"
+    label = "Penalties, high"
+    group = "Regularization"
+    [[form.entries]]
+    key = "lowPenalties"
+    target = "low.reco.regParams.penalties"
+    label = "Penalties, low"
+    group = "Regularization"
+    [[form.entries]]
+    key = "sf"
+    target = ["high.model.sf", "low.model.sf"]
+    label = "System matrix"
+    group = "System matrix"
+    [[form.entries]]
+    key = "calibBGCorrection"
+    target = ["high.model.calibBGCorrection", "low.model.calibBGCorrection"]
+    label = "Background of the calibration"
+    group = "System matrix"
+    [[form.entries]]
+    key = "frames"
+    target = ["high.pre.frames", "low.pre.frames"]
+    label = "Frames"
+    group = "Measurement"
+    [[form.entries]]
+    key = "numAverages"
+    target = ["high.pre.numAverages", "low.pre.numAverages"]
+    label = "Averaged frames"
+    group = "Measurement"
+    [[form.entries]]
+    key = "neglectBGFrames"
+    target = ["high.pre.neglectBGFrames", "low.pre.neglectBGFrames"]
+    label = "Count only object frames"
+    group = "Advanced measurement options"
+    [[form.entries]]
+    key = "numPeriodAverages"
+    target = ["high.pre.numPeriodAverages", "high.model.freqFilter.numPeriodAverages", "low.pre.numPeriodAverages", "low.model.freqFilter.numPeriodAverages"]
+    label = "Averaged periods"
+    group = "Advanced measurement options"
+    [[form.entries]]
+    key = "numPeriodGrouping"
+    target = ["high.pre.numPeriodGrouping", "high.model.freqFilter.numPeriodGrouping", "low.pre.numPeriodGrouping", "low.model.freqFilter.numPeriodGrouping"]
+    label = "Grouped periods"
+    group = "Advanced measurement options"
+    [[form.entries]]
+    key = "tfCorrection"
+    target = ["high.pre.tfCorrection", "high.model.tfCorrection", "low.pre.tfCorrection", "low.model.tfCorrection"]
+    label = "Transfer function"
+    group = "Corrections"
+    [[form.entries]]
+    key = "spectralLeakageCorrection"
+    target = ["high.pre.spectralLeakageCorrection", "low.pre.spectralLeakageCorrection"]
+    label = "Spectral leakage"
+    group = "Corrections"
+    [[form.entries]]
+    key = "SNRThresh"
+    target = ["high.model.freqFilter.SNRThresh", "low.model.freqFilter.SNRThresh"]
+    label = "SNR threshold"
+    group = "Frequencies"
+    [[form.entries]]
+    key = "minFreq"
+    target = ["high.model.freqFilter.minFreq", "low.model.freqFilter.minFreq"]
+    label = "Lowest frequency"
+    group = "Frequencies"
+    unit = "Hz"
+    [[form.entries]]
+    key = "maxFreq"
+    target = ["high.model.freqFilter.maxFreq", "low.model.freqFilter.maxFreq"]
+    label = "Highest frequency"
+    group = "Frequencies"
+    unit = "Hz"
+    [[form.entries]]
+    key = "recChannels"
+    target = ["high.model.freqFilter.recChannels", "low.model.freqFilter.recChannels"]
+    label = "Receive channels"
+    group = "Frequencies"
+    [[form.entries]]
+    key = "maxMixingOrder"
+    target = ["high.model.freqFilter.maxMixingOrder", "low.model.freqFilter.maxMixingOrder"]
+    label = "Largest mixing order"
+    group = "Advanced frequency options"
+    [[form.entries]]
+    key = "numSidebandFreqs"
+    target = ["high.model.freqFilter.numSidebandFreqs", "low.model.freqFilter.numSidebandFreqs"]
+    label = "Sideband frequencies"
+    group = "Advanced frequency options"
+    [[form.entries]]
+    key = "normalizeReg"
+    target = ["high.reco.solver.normalizeReg", "low.reco.solver.normalizeReg"]
+    label = "Penalty scaling"
+    help = "Scaling of the penalty weights with the mean size of the system matrix or of the measurement. With the matrix, similar weights suit different calibrations."
+    group = "Advanced solver options"
+
+        [[form.entries.choices]]
+        name = "matrix"
+        [[form.entries.choices]]
+        name = "measurement"
+
+            [form.entries.choices.value]
+            _type = "RegularizedLeastSquares.MeasurementBasedNormalization"
+
+                [form.entries.choices.value._value]
+        [[form.entries.choices]]
+        name = "none"
+
+            [form.entries.choices.value]
+            _type = "RegularizedLeastSquares.NoNormalization"
+
+                [form.entries.choices.value._value]
+    [[form.entries]]
+    key = "enforcePositive"
+    target = ["high.reco.regParams.constraints.enforcePositive", "low.reco.regParams.constraints.enforcePositive"]
+    label = "Positive values"
+    group = "Regularization"
+    [[form.entries]]
+    key = "enforceReal"
+    target = ["high.reco.regParams.constraints.enforceReal", "low.reco.regParams.constraints.enforceReal"]
+    label = "Real values"
+    group = "Regularization"
+    [[form.entries]]
+    key = "gridsize"
+    target = ["high.model.gridding.gridsize", "low.model.gridding.gridsize"]
+    label = "Image size"
+    group = "Image"
+    unit = "voxels"
+    [[form.entries]]
+    key = "fov"
+    target = ["high.model.gridding.fov", "low.model.gridding.fov"]
+    label = "Field of view"
+    group = "Image"
+    unit = "m"
+    [[form.entries]]
+    key = "center"
+    target = ["high.model.gridding.center", "low.model.gridding.center"]
+    label = "Center"
+    group = "Image"
+    unit = "m"
+    [[form.entries]]
+    key = "loadasreal"
+    target = ["high.pre.loadasreal", "high.model.loadasreal", "low.pre.loadasreal", "low.model.loadasreal"]
+    label = "Real numbers"
+    group = "Computation"
+    [[form.entries]]
+    key = "arrayType"
+    target = ["high.arrayType", "low.arrayType"]
+    label = "Device"
+    group = "Computation"

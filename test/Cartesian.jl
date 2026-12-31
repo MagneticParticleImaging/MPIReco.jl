@@ -14,7 +14,7 @@ using MPIReco
   numPeriodGrouping = 1
   maxMixingOrder = -1
 
-  plan = loadPlan(joinpath(@__DIR__(), "..", "config", "SinglePatch.toml"), [MPIReco, RegularizedLeastSquares, MPIFiles, AbstractImageReconstruction])
+  plan = MPIRecoPlan("SinglePatch")
   setAll!(plan, :sf, bSF)
   setAll!(plan, :frames, 1:10)
   setAll!(plan, :numAverages, 10)
@@ -23,10 +23,9 @@ using MPIReco
   setAll!(plan, :minFreq, 30e3)
   setAll!(plan, :maxFreq, 600e3)
   #setAll!(plan, :maxMixingOrder, maxMixingOrder) # This was used in old tests, but didn't have any effect anymore, now it does
-  setAll!(plan, :solver, Kaczmarz)
-  setAll!(plan, :reg, [L2Regularization(0.01f0)])
+  setAll!(plan, :penalties, [L2(0.01f0)])
   setAll!(plan, :iterations, 100)
-  setAll!(plan, :bgParams, NoBackgroundCorrectionParameters())
+  setAll!(plan, :measBGCorrection, NoBackgroundCorrectionParameters())
   setAll!(plan, :spectralLeakageCorrection, false)
   setAll!(plan, :gridsize, calibSize(bSF))
   setAll!(plan, :fov, calibFov(bSF))  
@@ -49,8 +48,8 @@ using MPIReco
   setAll!(plan, :sf, bSFProc1)
   setAll!(plan, :numPeriodGrouping, 1)
   setAll!(plan, :numPeriodAverages, 1)
-  setAll!(plan.parameter.pre, :numPeriodGrouping, 100) # SM is preprocessed, only need to do it for meas data
-  setAll!(plan.parameter.pre, :numPeriodAverages, 65)
+  setAll!(plan.pre, :numPeriodGrouping, 100) # SM is preprocessed, only need to do it for meas data
+  setAll!(plan.pre, :numPeriodAverages, 65)
   @time c3 = reconstruct(build(plan), b)
 
   exportImage(joinpath(imgdir, "Cartesian3.png"), Array(c3[1,:,:,1,1]))
@@ -74,7 +73,7 @@ using MPIReco
                numPeriodGrouping=numPeriodGrouping, numPeriodAverages=numPeriodAverages,
                spectralLeakageCorrection=false)
 
-  @time c4 = reshape(reconstruction(S, u, reg = [L2Regularization(0.01f0), PositiveRegularization()], iterations=100), N[1], N[2])
+  @time c4 = reshape(reconstruct("LowLevel", u; S, solver = "Kaczmarz", penalties = [L2(0.01f0)], iterations = 100), N[1], N[2])
 
   exportImage(joinpath(imgdir, "Cartesian4.png"), c4)
   @test compareImg("Cartesian4.png") skip = true
@@ -93,7 +92,7 @@ using MPIReco
                numPeriodGrouping=numPeriodGrouping, numPeriodAverages=numPeriodAverages,
                spectralLeakageCorrection=false)
 
-  @time c5 = reshape(reconstruction(S, u, reg = [L2Regularization(0.01f0), PositiveRegularization()], iterations=100), N[1], N[2])
+  @time c5 = reshape(reconstruct("LowLevel", u; S, solver = "Kaczmarz", penalties = [L2(0.01f0)], iterations = 100), N[1], N[2])
 
   exportImage(joinpath(imgdir, "Cartesian5.png"), c5)
   @test compareImg("Cartesian5.png") skip = true
